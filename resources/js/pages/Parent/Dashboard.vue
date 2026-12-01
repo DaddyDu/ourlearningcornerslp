@@ -1,0 +1,622 @@
+<script setup lang="ts">
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import {
+    Bookmark,
+    BookOpen,
+    Calendar,
+    Folder,
+    Home,
+    Layers,
+    Lock,
+    MessageSquare,
+    MessageSquareHeart,
+    Search,
+    ShieldCheck,
+    Sparkles,
+    User,
+    UserCheck,
+    Video,
+} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import InputError from '@/components/InputError.vue';
+import JoyfulDashboardBannerIllustration from '@/components/JoyfulDashboardBannerIllustration.vue';
+import JoyfulPortalShell, { type PortalBreadcrumb } from '@/components/JoyfulPortalShell.vue';
+import MaterialCard from '@/components/parent/MaterialCard.vue';
+import ScreeningModal from '@/components/parent/ScreeningModal.vue';
+import SessionCard from '@/components/parent/SessionCard.vue';
+import StatusHeader from '@/components/parent/StatusHeader.vue';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { dashboard, home } from '@/routes';
+import { dashboard as adminDashboard } from '@/routes/admin';
+import { store as contactStore } from '@/routes/contact';
+import { edit as editProfile } from '@/routes/profile';
+import type {
+    LearningMaterialItem,
+    ParentEnrollment,
+    WorkshopSessionItem,
+} from '@/types/parent';
+
+type ParentNavSection = 'learning' | 'resources' | 'feedback';
+
+const props = defineProps<{
+    enrollments: Array<{
+        id: number;
+        workshop_title: string;
+        onboarding_stage: 1 | 2 | 3;
+    }>;
+    enrollment: ParentEnrollment | null;
+    sessions: WorkshopSessionItem[];
+    materials: LearningMaterialItem[];
+}>();
+
+const page = usePage();
+const flashStatus = computed(() => (page.props.flash as { status?: string } | undefined)?.status ?? null);
+const currentUser = computed(() => page.props.auth?.user ?? null);
+const isAdmin = computed(() => currentUser.value?.role === 'admin');
+
+watch(flashStatus, (status) => {
+    if (status) {
+        toast.success(status);
+    }
+});
+
+const activeSection = ref<ParentNavSection>('learning');
+const screeningModalOpen = ref(false);
+const savedOnly = ref(false);
+const workshopPickerOpen = ref(false);
+const workshopSearch = ref('');
+
+const selectedEnrollmentId = computed({
+    get: () => props.enrollment?.id ?? props.enrollments[0]?.id ?? 0,
+    set: (id: number) => {
+        if (id > 0 && id !== props.enrollment?.id) {
+            router.get(dashboard.url({ query: { enrollment: id } }), {}, { preserveScroll: true });
+        }
+    },
+});
+
+const filteredEnrollments = computed(() => {
+    const q = workshopSearch.value.trim().toLowerCase();
+    if (q === '') {
+        return props.enrollments;
+    }
+
+    return props.enrollments.filter((item) =>
+        item.workshop_title.toLowerCase().includes(q),
+    );
+});
+
+function stageLabel(stage: 1 | 2 | 3): string {
+    if (stage === 1) {
+        return 'Stage 1 · Screening Required';
+    }
+    if (stage === 2) {
+        return 'Stage 2 · Under Review';
+    }
+
+    return 'Stage 3 · Active';
+}
+
+const parentNavItems: Array<{
+    id: ParentNavSection;
+    label: string;
+    icon: typeof Home;
+}> = [
+    { id: 'learning', label: 'My Learning', icon: Home },
+    { id: 'resources', label: 'My Resources', icon: Folder },
+    { id: 'feedback', label: 'My Feedback', icon: MessageSquare },
+];
+
+const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
+    if (activeSection.value === 'resources') {
+        return [{ label: 'My Learning' }, { label: 'My Resources' }];
+    }
+    if (activeSection.value === 'feedback') {
+        return [{ label: 'My Learning' }, { label: 'My Feedback' }];
+    }
+    if (props.enrollment) {
+        return [
+            { label: 'My Learning' },
+            { label: props.enrollment.workshop.category },
+            { label: 'Workshop Details' },
+        ];
+    }
+
+    return [{ label: 'My Learning' }];
+});
+
+const feedbackForm = useForm({
+    name: currentUser.value?.name ?? '',
+    email: currentUser.value?.email ?? '',
+    subject: 'Workshop Feedback',
+    message: '',
+});
+
+function submitFeedback(): void {
+    feedbackForm.post(contactStore.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            feedbackForm.reset('message');
+        },
+    });
+}
+
+const visibleMaterials = computed(() => {
+    if (!savedOnly.value) {
+        return props.materials;
+    }
+
+    return props.materials.filter((material) => material.is_saved);
+});
+
+const recordings = computed(() =>
+    visibleMaterials.value.filter((m) => m.type === 'recording'),
+);
+const handouts = computed(() =>
+    visibleMaterials.value.filter((m) => m.type === 'handout'),
+);
+const additionalResources = computed(() =>
+    visibleMaterials.value.filter((m) => m.type === 'resource_link'),
+);
+const savedCount = computed(() =>
+    props.materials.filter((m) => m.is_saved).length,
+);
+</script>
+
+<template>
+    <Head title="Parent / Customer Portal" />
+
+    <JoyfulPortalShell :breadcrumbs="breadcrumbs">
+        <template #sidebar>
+            <nav aria-label="Parent portal navigation" class="space-y-1.5">
+                <button
+                    v-for="item in parentNavItems"
+                    :key="item.id"
+                    type="button"
+                    class="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition"
+                    :class="
+                        activeSection === item.id
+                            ? 'bg-[#E6F7F7] font-semibold text-[#0EA5A4]'
+                            : 'text-[#334155] hover:bg-[#F4F8FB] hover:text-[#1A3668]'
+                    "
+                    @click="activeSection = item.id"
+                >
+                    <component
+                        :is="item.icon"
+                        class="h-4 w-4 shrink-0"
+                        :class="activeSection === item.id ? 'text-[#0EA5A4]' : 'text-[#64748B]'"
+                    />
+                    <span>{{ item.label }}</span>
+                </button>
+
+                <Link
+                    :href="editProfile()"
+                    class="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#334155] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
+                >
+                    <User class="h-4 w-4 shrink-0 text-[#64748B]" />
+                    <span>My Account</span>
+                </Link>
+
+                <div v-if="isAdmin" class="border-t border-[#E2ECF4] pt-3">
+                    <Link
+                        :href="adminDashboard()"
+                        class="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#334155] transition hover:bg-[#FFF0F6] hover:text-[#E93578]"
+                    >
+                        <ShieldCheck class="h-4 w-4 shrink-0 text-[#E93578]" />
+                        <span>Back to Admin Portal</span>
+                    </Link>
+                </div>
+            </nav>
+        </template>
+
+        <div class="flex flex-col gap-6 pb-8">
+        <div
+            v-if="flashStatus"
+            class="rounded-2xl border border-[#B9D8CF] bg-[#E7F1EE] px-4 py-3 text-sm font-medium text-[#24584F]"
+        >
+            {{ flashStatus }}
+        </div>
+
+        <!-- Compact Enrollment Switcher -->
+        <div
+            v-if="enrollments.length > 1"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE7F0] bg-white px-4 py-3 shadow-2xs"
+        >
+            <div class="flex items-center gap-2 text-xs font-semibold text-[#1A3668]">
+                <Layers class="h-4 w-4 text-[#0EA5A4]" />
+                <span>My Workshops ({{ enrollments.length }})</span>
+            </div>
+
+            <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
+                <select
+                    v-model.number="selectedEnrollmentId"
+                    aria-label="Switch enrolled workshop"
+                    class="min-w-[220px] max-w-md flex-1 rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none sm:flex-initial"
+                >
+                    <option v-for="item in enrollments" :key="item.id" :value="item.id">
+                        {{ item.workshop_title }} ({{ stageLabel(item.onboarding_stage) }})
+                    </option>
+                </select>
+
+                <button
+                    v-if="enrollments.length > 4"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#1A3668] transition hover:bg-[#E6F7F7] hover:text-[#0EA5A4]"
+                    @click="workshopPickerOpen = true"
+                >
+                    <Search class="h-3.5 w-3.5" />
+                    <span>Browse All</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Searchable Workshop Switcher Modal -->
+        <Dialog :open="workshopPickerOpen" @update:open="workshopPickerOpen = $event">
+            <DialogContent class="max-h-[85vh] overflow-hidden border-[#DCE7F0] bg-white sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1A3668]">
+                        My Enrolled Workshops ({{ enrollments.length }})
+                    </DialogTitle>
+                    <DialogDescription class="text-xs text-[#64748B]">
+                        Search and select a workshop to view its sessions, materials, and replays.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="relative mt-1">
+                    <Search class="absolute top-2.5 left-3 h-4 w-4 text-[#94A3B8]" />
+                    <input
+                        v-model="workshopSearch"
+                        type="text"
+                        placeholder="Search workshop title..."
+                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] py-2 pr-3 pl-9 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                    />
+                </div>
+
+                <div class="mt-2 max-h-80 space-y-1.5 overflow-y-auto pr-1">
+                    <Link
+                        v-for="item in filteredEnrollments"
+                        :key="item.id"
+                        :href="dashboard({ query: { enrollment: item.id } })"
+                        class="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition"
+                        :class="
+                            enrollment?.id === item.id
+                                ? 'border-[#0EA5A4] bg-[#E6F7F7] text-[#1A3668]'
+                                : 'border-[#E2ECF4] bg-[#F8FAFC] text-[#334155] hover:border-[#0EA5A4]/50 hover:bg-white'
+                        "
+                        @click="workshopPickerOpen = false"
+                    >
+                        <span class="font-semibold">{{ item.workshop_title }}</span>
+                        <span
+                            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                            :class="
+                                item.onboarding_stage === 3
+                                    ? 'bg-[#D1FAE5] text-[#065F46]'
+                                    : item.onboarding_stage === 2
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-pink-100 text-pink-800'
+                            "
+                        >
+                            Stage {{ item.onboarding_stage }}
+                        </span>
+                    </Link>
+
+                    <p
+                        v-if="filteredEnrollments.length === 0"
+                        class="py-6 text-center text-xs text-[#64748B]"
+                    >
+                        No workshops match "{{ workshopSearch }}".
+                    </p>
+                </div>
+            </DialogContent>
+        </Dialog>
+
+        <!-- My Feedback View -->
+        <section
+            v-if="activeSection === 'feedback'"
+            class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs sm:p-8"
+        >
+            <div class="flex items-center gap-3">
+                <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#E93578]">
+                    <MessageSquareHeart class="h-5 w-5" />
+                </span>
+                <div>
+                    <h1 class="text-xl font-bold text-[#1A3668]">My Feedback</h1>
+                    <p class="text-xs text-[#64748B]">
+                        Share your thoughts, wins, or questions with Teacher Jacq.
+                    </p>
+                </div>
+            </div>
+
+            <form class="mt-6 max-w-2xl space-y-4" @submit.prevent="submitFeedback">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Your Name</label>
+                        <input
+                            v-model="feedbackForm.name"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="feedbackForm.errors.name" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Email</label>
+                        <input
+                            v-model="feedbackForm.email"
+                            type="email"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="feedbackForm.errors.email" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Topic</label>
+                    <input
+                        v-model="feedbackForm.subject"
+                        type="text"
+                        required
+                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
+                    />
+                    <InputError class="mt-1" :message="feedbackForm.errors.subject" />
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Your Feedback or Reflection</label>
+                    <textarea
+                        v-model="feedbackForm.message"
+                        rows="4"
+                        required
+                        placeholder="How has the workshop been helping your family at home?"
+                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
+                    />
+                    <InputError class="mt-1" :message="feedbackForm.errors.message" />
+                </div>
+
+                <button
+                    type="submit"
+                    :disabled="feedbackForm.processing"
+                    class="rounded-full bg-[#E93578] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#D42667] disabled:opacity-60"
+                >
+                    {{ feedbackForm.processing ? 'Sending...' : 'Send Feedback' }}
+                </button>
+            </form>
+        </section>
+
+        <!-- Empty State -->
+        <div
+            v-else-if="!enrollment"
+            class="rounded-3xl border border-[#E8E2D6] bg-white p-10 text-center shadow-xs"
+        >
+            <span
+                class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E7F1EE] text-[#2F6F65]"
+            >
+                <Sparkles class="h-6 w-6" />
+            </span>
+            <h1 class="mt-4 text-xl font-bold text-[#1F2D2B]">
+                Welcome to Your Parent Portal
+            </h1>
+            <p class="mx-auto mt-2 max-w-md text-sm text-[#52635E]">
+                You don’t have an active workshop enrollment yet. Explore Teacher Jacq’s upcoming cohorts and parent coaching programs to get started.
+            </p>
+            <Link
+                :href="home()"
+                class="mt-6 inline-flex items-center rounded-full bg-[#D96B43] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C35A34]"
+            >
+                Browse Workshops
+            </Link>
+        </div>
+
+        <template v-else>
+            <!-- Joyful Pastel Workshop Hero Banner -->
+            <div
+                class="relative overflow-hidden rounded-3xl border border-[#E2ECF4] bg-gradient-to-r from-[#FFF0F6] via-[#F7F6FD] to-[#EBF6FD] p-6 shadow-xs sm:p-8"
+            >
+                <div class="grid items-center gap-6 lg:grid-cols-12">
+                    <div class="lg:col-span-8">
+                        <span
+                            class="inline-flex items-center rounded-full bg-[#FDE4EE] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#E93578] uppercase"
+                        >
+                            {{ enrollment.workshop.category }}
+                        </span>
+
+                        <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-[#1A3668] sm:text-3xl lg:text-4xl">
+                            {{ enrollment.workshop.title }}
+                        </h1>
+
+                        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#475569] sm:text-sm">
+                            <span class="inline-flex items-center gap-1.5">
+                                <Video class="h-4 w-4 text-[#0EA5A4]" />
+                                Online via Zoom
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <Calendar class="h-4 w-4 text-[#0EA5A4]" />
+                                {{ sessions.length > 0 ? `${sessions.length} Live Session${sessions.length > 1 ? 's' : ''}` : 'Live Cohort Sessions' }}
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <UserCheck class="h-4 w-4 text-[#0EA5A4]" />
+                                With Teacher Jacq
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-4">
+                        <JoyfulDashboardBannerIllustration />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4-Card Status Header (shown on My Learning) -->
+            <StatusHeader
+                v-if="activeSection === 'learning'"
+                :enrollment="enrollment"
+                @open-screening="screeningModalOpen = true"
+            />
+
+            <!-- Stage 1 & Stage 2: Locked View -->
+            <div
+                v-if="enrollment.onboarding_stage < 3"
+                class="grid gap-6 lg:grid-cols-2"
+            >
+                <section class="rounded-3xl border border-dashed border-[#D8D1C5] bg-white/80 p-7">
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F4EFE6] text-[#7A8884]"
+                        >
+                            <Lock class="h-5 w-5" />
+                        </span>
+                        <div>
+                            <h2 class="text-lg font-semibold text-[#1F2D2B]">
+                                Your Workshop Sessions
+                            </h2>
+                            <p class="text-xs font-medium text-[#7A8884]">Locked until group assignment</p>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-sm leading-relaxed text-[#52635E]">
+                        {{
+                            enrollment.onboarding_stage === 1
+                                ? 'Complete your screening form first so Teacher Jacq can match your family to a cohort. Session dates and Zoom links appear here after group assignment.'
+                                : 'Your screening form is under review. Live Zoom schedules and session links will unlock automatically as soon as your group is assigned.'
+                        }}
+                    </p>
+                </section>
+
+                <section class="rounded-3xl border border-dashed border-[#D8D1C5] bg-white/80 p-7">
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F4EFE6] text-[#7A8884]"
+                        >
+                            <Lock class="h-5 w-5" />
+                        </span>
+                        <div>
+                            <h2 class="text-lg font-semibold text-[#1F2D2B]">
+                                Your Learning Materials
+                            </h2>
+                            <p class="text-xs font-medium text-[#7A8884]">Locked until group assignment</p>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-sm leading-relaxed text-[#52635E]">
+                        Group-specific handouts, session recordings, and additional home-strategy resources will appear here once Teacher Jacq assigns your cohort.
+                    </p>
+                </section>
+            </div>
+
+            <!-- Stage 3: Active Cohort Access -->
+            <template v-else>
+                <!-- Workshop Sessions (shown on My Learning) -->
+                <section v-if="activeSection === 'learning'" class="space-y-4">
+                    <div class="flex items-center gap-2.5">
+                        <Video class="h-5 w-5 text-[#2F6F65]" />
+                        <h2 class="text-xl font-bold text-[#1F2D2B]">
+                            Your Workshop Sessions
+                        </h2>
+                    </div>
+
+                    <div v-if="sessions.length > 0" class="space-y-3">
+                        <SessionCard
+                            v-for="session in sessions"
+                            :key="session.id"
+                            :session="session"
+                        />
+                    </div>
+                    <p v-else class="rounded-2xl border border-[#E8E2D6] bg-white p-6 text-sm text-[#52635E]">
+                        No sessions scheduled for your group yet.
+                    </p>
+                </section>
+
+                <!-- Learning Materials -->
+                <section class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <BookOpen class="h-5 w-5 text-[#2F6F65]" />
+                            <h2 class="text-xl font-bold text-[#1F2D2B]">
+                                Your Learning Materials
+                            </h2>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition"
+                            :class="
+                                savedOnly
+                                    ? 'border-[#D96B43] bg-[#FDF3EE] text-[#B8522E]'
+                                    : 'border-[#E2DBD0] bg-white text-[#52635E] hover:border-[#2F6F65]'
+                            "
+                            @click="savedOnly = !savedOnly"
+                        >
+                            <Bookmark class="h-3.5 w-3.5" :class="{ 'fill-current': savedOnly }" />
+                            <span>Saved Resources ({{ savedCount }})</span>
+                        </button>
+                    </div>
+
+                    <div v-if="visibleMaterials.length === 0" class="rounded-2xl border border-[#E8E2D6] bg-white p-6 text-sm text-[#52635E]">
+                        {{ savedOnly ? 'You have not bookmarked any resources yet.' : 'No learning materials published yet.' }}
+                    </div>
+
+                    <div v-else class="space-y-6">
+                        <div v-if="recordings.length > 0" class="space-y-3">
+                            <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
+                                Session Recordings
+                            </h3>
+                            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                <MaterialCard
+                                    v-for="material in recordings"
+                                    :key="material.id"
+                                    :material="material"
+                                />
+                            </div>
+                        </div>
+
+                        <div v-if="handouts.length > 0" class="space-y-3">
+                            <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
+                                Handouts
+                            </h3>
+                            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                <MaterialCard
+                                    v-for="material in handouts"
+                                    :key="material.id"
+                                    :material="material"
+                                />
+                            </div>
+                        </div>
+
+                        <div v-if="additionalResources.length > 0" class="space-y-3">
+                            <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
+                                Additional Resources
+                            </h3>
+                            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                <MaterialCard
+                                    v-for="material in additionalResources"
+                                    :key="material.id"
+                                    :material="material"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="rounded-2xl bg-[#F4EFE6] px-4 py-3 text-xs text-[#52635E]">
+                        Note: Handouts and additional resources remain accessible permanently even after your recording access window expires.
+                    </p>
+                </section>
+            </template>
+
+            <ScreeningModal
+                v-if="enrollment.screening_status === 'required'"
+                :open="screeningModalOpen"
+                :enrollment-id="enrollment.id"
+                :workshop-title="enrollment.workshop.title"
+                :questions="enrollment.screening_questions"
+                @close="screeningModalOpen = false"
+            />
+        </template>
+        </div>
+    </JoyfulPortalShell>
+</template>

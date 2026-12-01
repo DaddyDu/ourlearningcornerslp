@@ -1,0 +1,481 @@
+<?php
+
+use App\Enums\LearningMaterialType;
+use App\Enums\OnboardingStage;
+use App\Enums\OrderStatus;
+use App\Models\ActivityLog;
+use App\Models\Enrollment;
+use App\Models\LearningMaterial;
+use App\Models\Order;
+use App\Models\ScreeningQuestion;
+use App\Models\User;
+use App\Models\Workshop;
+use App\Models\WorkshopGroup;
+use App\Notifications\GroupAssignedNotification;
+use App\Notifications\PaymentConfirmedNotification;
+use App\Notifications\RecordingPublishedNotification;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+test('admin routes are protected by EnsureUserIsAdmin middleware', function () {
+    $parent = User::factory()->create();
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($parent)
+        ->get(route('admin.dashboard'))
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Dashboard')
+            ->has('kpis')
+            ->has('enrollments')
+            ->has('workshops')
+            ->has('materials')
+            ->has('orders')
+        );
+});
+
+test('admin can approve and assign a stage 2 enrollment to a cohort group', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create(['recording_access_days' => 90]);
+    $group = WorkshopGroup::factory()->create(['workshop_id' => $workshop->id, 'capacity' => 8]);
+
+    $enrollment = Enrollment::factory()->underReview()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment->screeningResponse()->create([
+        'answers' => [['question_id' => 1, 'value' => 'Mateo']],
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.enrollments.assign', $enrollment), [
+            'workshop_group_id' => $group->id,
+            'admin_notes' => 'Matched to Nonconversant Group.',
+            'recording_access_days' => 90,
+        ])
+        ->assertRedirect();
+
+    expect($enrollment->fresh()->onboarding_stage)->toBe(OnboardingStage::GroupAssigned)
+        ->and($enrollment->fresh()->workshop_group_id)->toBe($group->id);
+
+    Notification::assertSentTo($parent, GroupAssignedNotification::class);
+});
+
+test('admin can create workshops, cohorts, sessions, and screening questions', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.workshops.store'), [
+            'title' => 'New Cohort Workshop',
+            'slug' => 'new-cohort-workshop',
+            'subtitle' => 'Practical strategies',
+            'category' => 'Upcoming Cohorts',
+            'description' => 'Full description',
+            'price' => 3200,
+            'currency' => 'PHP',
+            'recording_access_days' => 90,
+            'is_featured' => true,
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    $workshop = Workshop::query()->where('slug', 'new-cohort-workshop')->firstOrFail();
+
+    $this->actingAs($admin)
+        ->post(route('admin.groups.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => 'Early Communicators',
+            'capacity' => 8,
+        ])
+        ->assertRedirect();
+
+    $group = $workshop->groups()->firstOrFail();
+
+    $this->actingAs($admin)
+        ->post(route('admin.sessions.store'), [
+            'workshop_id' => $workshop->id,
+            'workshop_group_id' => $group->id,
+            'session_number' => 1,
+            'title' => 'Session 1',
+            'starts_at' => now()->addDays(2)->format('Y-m-d H:i:s'),
+            'ends_at' => now()->addDays(2)->addMinutes(90)->format('Y-m-d H:i:s'),
+            'join_opens_minutes_before' => 60,
+            'meeting_url' => 'https://zoom.example.test/j/100',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Child age group?',
+            'field_type' => 'select',
+            'options' => ['2-3', '4-5'],
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    expect($workshop->sessions()->count())->toBe(1)
+        ->and($workshop->screeningQuestions()->count())->toBe(1);
+
+    /** @var ScreeningQuestion $question */
+    $question = $workshop->screeningQuestions()->firstOrFail();
+
+    $this->actingAs($admin)
+        ->delete(route('admin.screening-questions.destroy', $question))
+        ->assertRedirect();
+
+    expect($workshop->screeningQuestions()->count())->toBe(0);
+});
+
+test('admin can upload private handouts, publish recordings, and verify pending orders', function () {
+    Notification::fake();
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $stageThreeParent = User::factory()->create();
+    $pendingParent = User::factory()->create();
+
+    $workshop = Workshop::factory()->create();
+    $group = WorkshopGroup::factory()->create(['workshop_id' => $workshop->id]);
+
+    Enrollment::factory()->groupAssigned()->create([
+        'user_id' => $stageThreeParent->id,
+        'workshop_id' => $workshop->id,
+        'workshop_group_id' => $group->id,
+    ]);
+
+    // Upload private handout
+    $this->actingAs($admin)
+        ->post(route('admin.materials.store'), [
+            'workshop_id' => $workshop->id,
+            'workshop_group_id' => $group->id,
+            'type' => LearningMaterialType::Handout->value,
+            'title' => 'Play Guide PDF',
+            'file' => UploadedFile::fake()->create('play-guide.pdf', 120, 'application/pdf'),
+            'is_published' => true,
+        ])
+        ->assertRedirect();
+
+    $handout = LearningMaterial::query()->where('title', 'Play Guide PDF')->firstOrFail();
+    expect($handout->file_path)->not->toBeNull();
+    Storage::disk('local')->assertExists($handout->file_path);
+
+    // Publish recording -> notifies Stage 3 parent
+    $this->actingAs($admin)
+        ->post(route('admin.materials.store'), [
+            'workshop_id' => $workshop->id,
+            'workshop_group_id' => $group->id,
+            'type' => LearningMaterialType::Recording->value,
+            'title' => 'Session 1 Replay',
+            'external_url' => 'https://replay.example.test/s1',
+            'is_published' => true,
+        ])
+        ->assertRedirect();
+
+    Notification::assertSentTo($stageThreeParent, RecordingPublishedNotification::class);
+
+    // Verify pending order -> provisions Stage 1
+    $pendingOrder = Order::factory()->create([
+        'user_id' => $pendingParent->id,
+        'workshop_id' => $workshop->id,
+        'status' => OrderStatus::Pending,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.orders.verify', $pendingOrder))
+        ->assertRedirect();
+
+    expect($pendingOrder->fresh()->status)->toBe(OrderStatus::Paid)
+        ->and($pendingOrder->fresh()->enrollment?->onboarding_stage)->toBe(OnboardingStage::RegisteredPendingForm);
+
+    Notification::assertSentTo($pendingParent, PaymentConfirmedNotification::class);
+});
+
+test('assigning a full cohort group returns a validation error instead of failing', function () {
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create();
+    $fullGroup = WorkshopGroup::factory()->create(['workshop_id' => $workshop->id, 'capacity' => 1]);
+
+    Enrollment::factory()->groupAssigned()->create([
+        'workshop_id' => $workshop->id,
+        'workshop_group_id' => $fullGroup->id,
+    ]);
+
+    $pendingEnrollment = Enrollment::factory()->underReview()->create([
+        'workshop_id' => $workshop->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->from(route('admin.dashboard'))
+        ->post(route('admin.enrollments.assign', $pendingEnrollment), [
+            'workshop_group_id' => $fullGroup->id,
+            'recording_access_days' => 90,
+        ])
+        ->assertRedirect(route('admin.dashboard'))
+        ->assertSessionHasErrors('workshop_group_id');
+});
+
+test('creating a session with invalid end time or mismatched group returns validation errors', function () {
+    $admin = User::factory()->admin()->create();
+    $workshopA = Workshop::factory()->create();
+    $workshopB = Workshop::factory()->create();
+    $groupB = WorkshopGroup::factory()->create(['workshop_id' => $workshopB->id]);
+
+    $this->actingAs($admin)
+        ->from(route('admin.dashboard'))
+        ->post(route('admin.sessions.store'), [
+            'workshop_id' => $workshopA->id,
+            'workshop_group_id' => $groupB->id,
+            'session_number' => 1,
+            'title' => 'Invalid Session',
+            'starts_at' => '2026-12-05T10:00',
+            'ends_at' => '2026-12-05T09:00',
+            'join_opens_minutes_before' => 60,
+        ])
+        ->assertRedirect(route('admin.dashboard'))
+        ->assertSessionHasErrors(['workshop_group_id', 'ends_at']);
+});
+
+test('admin can update workshops, groups, sessions, materials, questions, and view uploaded attachments inline', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create(['slug' => 'original-slug']);
+    $group = WorkshopGroup::factory()->create(['workshop_id' => $workshop->id, 'name' => 'Old Group', 'capacity' => 8]);
+    $session = $workshop->sessions()->create([
+        'workshop_group_id' => $group->id,
+        'session_number' => 1,
+        'title' => 'Old Session',
+        'starts_at' => now()->addDay(),
+        'ends_at' => now()->addDay()->addHour(),
+        'join_opens_minutes_before' => 60,
+    ]);
+    $question = $workshop->screeningQuestions()->create([
+        'question_text' => 'Old Question?',
+        'field_type' => 'text',
+        'is_required' => true,
+        'sort_order' => 1,
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.workshops.update', $workshop), [
+            'title' => 'Updated Workshop',
+            'slug' => 'original-slug',
+            'subtitle' => 'Updated subtitle',
+            'category' => 'Parent Coaching',
+            'description' => 'Updated description',
+            'price' => 4500,
+            'currency' => 'PHP',
+            'recording_access_days' => 120,
+            'is_featured' => false,
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->put(route('admin.groups.update', $group), [
+            'name' => 'Updated Group',
+            'capacity' => 12,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->put(route('admin.sessions.update', $session), [
+            'workshop_group_id' => $group->id,
+            'session_number' => 2,
+            'title' => 'Updated Session',
+            'starts_at' => '2026-12-10T10:00',
+            'ends_at' => '2026-12-10T11:30',
+            'join_opens_minutes_before' => 30,
+            'meeting_url' => 'https://zoom.example.test/j/999',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->put(route('admin.screening-questions.update', $question), [
+            'question_text' => 'Updated Question?',
+            'field_type' => 'select',
+            'options' => ['Yes', 'No'],
+            'is_required' => false,
+            'sort_order' => 3,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post(route('admin.materials.store'), [
+            'workshop_id' => $workshop->id,
+            'workshop_group_id' => $group->id,
+            'type' => LearningMaterialType::Handout->value,
+            'title' => 'Inline Handout',
+            'file' => UploadedFile::fake()->create('handout.pdf', 100, 'application/pdf'),
+            'is_published' => true,
+        ])
+        ->assertRedirect();
+
+    $material = LearningMaterial::query()->where('title', 'Inline Handout')->firstOrFail();
+
+    $this->actingAs($admin)
+        ->get(route('materials.download', ['material' => $material, 'inline' => 1]))
+        ->assertOk()
+        ->assertHeader('Content-Disposition', 'inline; filename="inline-handout.pdf"');
+
+    $this->actingAs($admin)
+        ->put(route('admin.materials.update', $material), [
+            'workshop_group_id' => null,
+            'type' => LearningMaterialType::Handout->value,
+            'title' => 'Updated Handout',
+            'description' => 'Updated notes',
+            'is_published' => false,
+        ])
+        ->assertRedirect();
+
+    expect($workshop->fresh()->title)->toBe('Updated Workshop')
+        ->and($group->fresh()->name)->toBe('Updated Group')
+        ->and($session->fresh()->title)->toBe('Updated Session')
+        ->and($question->fresh()->question_text)->toBe('Updated Question?')
+        ->and($material->fresh()->title)->toBe('Updated Handout');
+});
+
+test('admin dashboard paginates and filters enrollments, materials, orders, and session overview server-side', function () {
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create();
+    $group = WorkshopGroup::factory()->create(['workshop_id' => $workshop->id, 'capacity' => 50]);
+    $session = $workshop->sessions()->create([
+        'workshop_group_id' => $group->id,
+        'session_number' => 1,
+        'title' => 'Session 1',
+        'starts_at' => now()->addDay(),
+        'ends_at' => now()->addDay()->addHour(),
+        'join_opens_minutes_before' => 60,
+    ]);
+
+    Enrollment::factory()->count(20)->groupAssigned()->create([
+        'workshop_id' => $workshop->id,
+        'workshop_group_id' => $group->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard', ['session_id' => $session->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Dashboard')
+            ->has('enrollments.data', 15)
+            ->where('enrollments.total', 20)
+            ->where('enrollments.last_page', 2)
+            ->has('orders.data', 15)
+            ->where('orders.total', 20)
+            ->has('session_overview.participants.data', 10)
+            ->where('session_overview.participants.total', 20)
+            ->where('session_overview.participants.last_page', 2)
+        );
+});
+
+test('super admin can manage co-admins with granular permissions and activity logs are recorded', function () {
+    $superAdmin = User::factory()->admin()->create();
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.users.store'), [
+            'name' => 'Co Admin',
+            'email' => 'coadmin@ourlearningcornerslp.com',
+            'role' => 'admin',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'is_super_admin' => false,
+            'admin_permissions' => [
+                'overview' => ['read' => true, 'write' => false, 'update' => false, 'delete' => false],
+                'workshops' => ['read' => true, 'write' => true, 'update' => false, 'delete' => false],
+                'materials' => ['read' => true, 'write' => false, 'update' => false, 'delete' => false],
+                'users' => ['read' => false, 'write' => false, 'update' => false, 'delete' => false],
+                'activity_logs' => ['read' => false, 'write' => false, 'update' => false, 'delete' => false],
+            ],
+        ])
+        ->assertRedirect();
+
+    /** @var User $coAdmin */
+    $coAdmin = User::query()->where('email', 'coadmin@ourlearningcornerslp.com')->firstOrFail();
+
+    expect($coAdmin->isAdmin())->toBeTrue()
+        ->and($coAdmin->isSuperAdmin())->toBeFalse()
+        ->and($coAdmin->hasAdminPermission('workshops', 'write'))->toBeTrue()
+        ->and($coAdmin->hasAdminPermission('workshops', 'delete'))->toBeFalse()
+        ->and($coAdmin->hasAdminPermission('users', 'read'))->toBeFalse();
+
+    // Co-admin can create a workshop (write = true)
+    $this->actingAs($coAdmin)
+        ->post(route('admin.workshops.store'), [
+            'title' => 'CoAdmin Workshop',
+            'slug' => 'coadmin-workshop',
+            'subtitle' => 'Created by co-admin',
+            'category' => 'Upcoming Cohorts',
+            'description' => 'Desc',
+            'price' => 2000,
+            'currency' => 'PHP',
+            'recording_access_days' => 90,
+        ])
+        ->assertRedirect();
+
+    // Co-admin is blocked from deleting sessions or creating users (403)
+    $workshop = Workshop::query()->where('slug', 'coadmin-workshop')->firstOrFail();
+    $session = $workshop->sessions()->create([
+        'session_number' => 1,
+        'title' => 'S1',
+        'starts_at' => now()->addDay(),
+        'ends_at' => now()->addDay()->addHour(),
+        'join_opens_minutes_before' => 60,
+    ]);
+
+    $this->actingAs($coAdmin)
+        ->delete(route('admin.sessions.destroy', $session))
+        ->assertForbidden();
+
+    $this->actingAs($coAdmin)
+        ->post(route('admin.users.store'), [
+            'name' => 'Blocked User',
+            'email' => 'blocked@example.com',
+            'role' => 'parent',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ])
+        ->assertForbidden();
+
+    // Super admin updates co-admin permissions and deletes another user
+    $this->actingAs($superAdmin)
+        ->put(route('admin.users.update', $coAdmin), [
+            'name' => 'Co Admin Updated',
+            'email' => 'coadmin@ourlearningcornerslp.com',
+            'role' => 'admin',
+            'is_super_admin' => false,
+            'admin_permissions' => [
+                'workshops' => ['read' => true, 'write' => true, 'update' => true, 'delete' => true],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect($coAdmin->fresh()->hasAdminPermission('workshops', 'delete'))->toBeTrue();
+
+    // Activity logs recorded user creation, workshop creation, and user update
+    expect(ActivityLog::query()->where('module', 'users')->where('action', 'created')->exists())->toBeTrue()
+        ->and(ActivityLog::query()->where('module', 'workshops')->where('action', 'created')->exists())->toBeTrue()
+        ->and(ActivityLog::query()->where('module', 'users')->where('action', 'updated')->exists())->toBeTrue();
+
+    // Super admin cannot delete themselves
+    $this->actingAs($superAdmin)
+        ->delete(route('admin.users.destroy', $superAdmin))
+        ->assertSessionHasErrors('user');
+
+    $this->actingAs($superAdmin)
+        ->delete(route('admin.users.destroy', $coAdmin))
+        ->assertRedirect();
+
+    expect(User::query()->find($coAdmin->id))->toBeNull();
+});

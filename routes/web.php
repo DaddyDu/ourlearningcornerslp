@@ -1,11 +1,104 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\EnrollmentReviewController;
+use App\Http\Controllers\Admin\LearningMaterialController as AdminLearningMaterialController;
+use App\Http\Controllers\Admin\OrderManagementController;
+use App\Http\Controllers\Admin\ScreeningQuestionController;
+use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\Admin\WorkshopManagementController;
+use App\Http\Controllers\Parent\DashboardController as ParentDashboardController;
+use App\Http\Controllers\Parent\MaterialDownloadController;
+use App\Http\Controllers\Parent\SavedResourceController;
+use App\Http\Controllers\Parent\ScreeningSubmissionController;
+use App\Http\Controllers\Parent\SessionJoinController;
+use App\Http\Controllers\Public\CheckoutController;
+use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\PaymentWebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::post('/contact', [HomeController::class, 'contact'])->name('contact.store');
+
+Route::get('/workshops/{workshop:slug}/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/webhooks/payment', PaymentWebhookController::class)->name('webhooks.payment');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('/checkout/orders/{order}', [CheckoutController::class, 'order'])->name('checkout.order');
+    Route::post('/checkout/orders/{order}/verify', [CheckoutController::class, 'verify'])->name('checkout.verify');
+
+    Route::get('/dashboard', [ParentDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/enrollments/{enrollment}/screening', [ScreeningSubmissionController::class, 'store'])->name('enrollments.screening.store');
+    Route::get('/sessions/{session}/join', SessionJoinController::class)->name('sessions.join');
+    Route::get('/materials/{material}/download', MaterialDownloadController::class)->name('materials.download');
+    Route::post('/resources/{material}/toggle-save', [SavedResourceController::class, 'toggle'])->name('resources.toggle-save');
 });
+
+Route::middleware(['auth', 'verified', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/enrollments/{enrollment}/assign-group', [EnrollmentReviewController::class, 'assignGroup'])
+            ->middleware('admin.permission:reviews,update')
+            ->name('enrollments.assign');
+
+        Route::post('/workshops', [WorkshopManagementController::class, 'storeWorkshop'])
+            ->middleware('admin.permission:workshops,write')
+            ->name('workshops.store');
+        Route::put('/workshops/{workshop}', [WorkshopManagementController::class, 'updateWorkshop'])
+            ->middleware('admin.permission:workshops,update')
+            ->name('workshops.update');
+        Route::post('/groups', [WorkshopManagementController::class, 'storeGroup'])
+            ->middleware('admin.permission:workshops,write')
+            ->name('groups.store');
+        Route::put('/groups/{group}', [WorkshopManagementController::class, 'updateGroup'])
+            ->middleware('admin.permission:workshops,update')
+            ->name('groups.update');
+        Route::post('/sessions', [WorkshopManagementController::class, 'storeSession'])
+            ->middleware('admin.permission:workshops,write')
+            ->name('sessions.store');
+        Route::put('/sessions/{session}', [WorkshopManagementController::class, 'updateSession'])
+            ->middleware('admin.permission:workshops,update')
+            ->name('sessions.update');
+        Route::delete('/sessions/{session}', [WorkshopManagementController::class, 'destroySession'])
+            ->middleware('admin.permission:workshops,delete')
+            ->name('sessions.destroy');
+
+        Route::post('/materials', [AdminLearningMaterialController::class, 'store'])
+            ->middleware('admin.permission:materials,write')
+            ->name('materials.store');
+        Route::put('/materials/{material}', [AdminLearningMaterialController::class, 'update'])
+            ->middleware('admin.permission:materials,update')
+            ->name('materials.update');
+        Route::delete('/materials/{material}', [AdminLearningMaterialController::class, 'destroy'])
+            ->middleware('admin.permission:materials,delete')
+            ->name('materials.destroy');
+
+        Route::post('/orders/{order}/verify', [OrderManagementController::class, 'verify'])
+            ->middleware('admin.permission:orders,update')
+            ->name('orders.verify');
+
+        Route::post('/screening-questions', [ScreeningQuestionController::class, 'store'])
+            ->middleware('admin.permission:forms,write')
+            ->name('screening-questions.store');
+        Route::put('/screening-questions/{question}', [ScreeningQuestionController::class, 'update'])
+            ->middleware('admin.permission:forms,update')
+            ->name('screening-questions.update');
+        Route::delete('/screening-questions/{question}', [ScreeningQuestionController::class, 'destroy'])
+            ->middleware('admin.permission:forms,delete')
+            ->name('screening-questions.destroy');
+
+        Route::post('/users', [UserManagementController::class, 'store'])
+            ->middleware('admin.permission:users,write')
+            ->name('users.store');
+        Route::put('/users/{user}', [UserManagementController::class, 'update'])
+            ->middleware('admin.permission:users,update')
+            ->name('users.update');
+        Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])
+            ->middleware('admin.permission:users,delete')
+            ->name('users.destroy');
+    });
 
 require __DIR__.'/settings.php';

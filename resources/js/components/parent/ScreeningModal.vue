@@ -1,0 +1,174 @@
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import { X } from '@lucide/vue';
+import { reactive, watch } from 'vue';
+import InputError from '@/components/InputError.vue';
+import { store as screeningStore } from '@/routes/enrollments/screening';
+import type { ScreeningQuestionItem } from '@/types/parent';
+
+const props = defineProps<{
+    open: boolean;
+    enrollmentId: number;
+    workshopTitle: string;
+    questions: ScreeningQuestionItem[];
+}>();
+
+const emit = defineEmits<{
+    close: [];
+}>();
+
+const answerMap = reactive<Record<number, string>>({});
+
+watch(
+    () => props.questions,
+    (questions) => {
+        for (const q of questions) {
+            if (!(q.id in answerMap)) {
+                answerMap[q.id] = '';
+            }
+        }
+    },
+    { immediate: true },
+);
+
+const form = useForm<{
+    answers: Array<{ question_id: number; value: string }>;
+}>({
+    answers: [],
+});
+
+function submit(): void {
+    form.answers = props.questions.map((question) => ({
+        question_id: question.id,
+        value: answerMap[question.id] ?? '',
+    }));
+
+    form.post(screeningStore.url(props.enrollmentId), {
+        preserveScroll: true,
+        onSuccess: () => {
+            emit('close');
+        },
+    });
+}
+</script>
+
+<template>
+    <Teleport to="body">
+        <div
+            v-if="open"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2D2B]/50 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="screening-modal-title"
+        >
+            <div
+                class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#E8E2D6] bg-[#FDFBF7] p-6 shadow-2xl sm:p-8"
+            >
+                <button
+                    type="button"
+                    class="absolute top-5 right-5 rounded-full border border-[#E2DBD0] bg-white p-2 text-[#52635E] hover:text-[#1F2D2B]"
+                    aria-label="Close screening form"
+                    @click="emit('close')"
+                >
+                    <X class="h-4 w-4" />
+                </button>
+
+                <span
+                    class="inline-flex items-center rounded-full bg-pink-100 px-3 py-1 text-xs font-semibold text-pink-800"
+                >
+                    Stage 1 · Screening Intake
+                </span>
+                <h2
+                    id="screening-modal-title"
+                    class="mt-3 text-2xl font-bold tracking-tight text-[#1F2D2B]"
+                >
+                    {{ workshopTitle }}
+                </h2>
+                <p class="mt-1 text-sm text-[#52635E]">
+                    Share your child’s communication profile so Teacher Jacq can match your family to the right cohort.
+                </p>
+
+                <form class="mt-6 space-y-5" @submit.prevent="submit">
+                    <div
+                        v-for="(question, index) in questions"
+                        :key="question.id"
+                        class="rounded-2xl border border-[#E8E2D6] bg-white p-4"
+                    >
+                        <label class="block text-sm font-semibold text-[#1F2D2B]">
+                            {{ index + 1 }}. {{ question.question_text }}
+                            <span v-if="question.is_required" class="text-[#D96B43]">*</span>
+                        </label>
+
+                        <input
+                            v-if="question.field_type === 'text'"
+                            v-model="answerMap[question.id]"
+                            type="text"
+                            :required="question.is_required"
+                            class="mt-2.5 w-full rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2.5 text-sm focus:border-[#2F6F65] focus:outline-none"
+                        />
+
+                        <textarea
+                            v-else-if="question.field_type === 'textarea'"
+                            v-model="answerMap[question.id]"
+                            rows="3"
+                            :required="question.is_required"
+                            class="mt-2.5 w-full rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2.5 text-sm focus:border-[#2F6F65] focus:outline-none"
+                        />
+
+                        <select
+                            v-else-if="question.field_type === 'select'"
+                            v-model="answerMap[question.id]"
+                            :required="question.is_required"
+                            class="mt-2.5 w-full rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2.5 text-sm focus:border-[#2F6F65] focus:outline-none"
+                        >
+                            <option value="" disabled>Select an option...</option>
+                            <option v-for="option in question.options" :key="option" :value="option">
+                                {{ option }}
+                            </option>
+                        </select>
+
+                        <div v-else-if="question.field_type === 'radio'" class="mt-3 space-y-2">
+                            <label
+                                v-for="option in question.options"
+                                :key="option"
+                                class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#ECE6DA] bg-[#FDFBF7] px-3.5 py-2.5 text-sm"
+                            >
+                                <input
+                                    v-model="answerMap[question.id]"
+                                    type="radio"
+                                    :name="`question_${question.id}`"
+                                    :value="option"
+                                    :required="question.is_required"
+                                    class="accent-[#2F6F65]"
+                                />
+                                <span>{{ option }}</span>
+                            </label>
+                        </div>
+
+                        <InputError
+                            class="mt-1.5"
+                            :message="(form.errors as Record<string, string>)[`answers.${question.id}`]"
+                        />
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#D8D1C5] bg-white px-5 py-2.5 text-sm font-medium text-[#52635E]"
+                            @click="emit('close')"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="form.processing"
+                            class="rounded-full bg-[#D96B43] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C35A34] disabled:opacity-60"
+                        >
+                            {{ form.processing ? 'Submitting...' : 'Submit Screening Form' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </Teleport>
+</template>

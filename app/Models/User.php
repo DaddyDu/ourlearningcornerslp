@@ -25,6 +25,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property string|null $phone
  * @property UserRole $role
+ * @property array<string, array<string, bool>>|null $admin_permissions
  * @property string $timezone
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -35,12 +36,26 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'timezone'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'admin_permissions', 'timezone'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * @var list<string>
+     */
+    public const ADMIN_MODULES = [
+        'overview',
+        'reviews',
+        'workshops',
+        'materials',
+        'orders',
+        'forms',
+        'users',
+        'activity_logs',
+    ];
 
     /**
      * @var array<string, mixed>
@@ -59,6 +74,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'role' => UserRole::class,
+            'admin_permissions' => 'array',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
@@ -88,6 +104,51 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->isAdmin() && $this->admin_permissions === null;
+    }
+
+    public function hasAdminPermission(string $module, string $action = 'read'): bool
+    {
+        if (! $this->isAdmin()) {
+            return false;
+        }
+
+        if ($this->admin_permissions === null) {
+            return true;
+        }
+
+        return (bool) ($this->admin_permissions[$module][$action] ?? false);
+    }
+
+    /**
+     * @return array<string, array{read: bool, write: bool, update: bool, delete: bool}>
+     */
+    public function resolvedAdminPermissions(): array
+    {
+        $resolved = [];
+
+        foreach (self::ADMIN_MODULES as $module) {
+            $resolved[$module] = [
+                'read' => $this->hasAdminPermission($module, 'read'),
+                'write' => $this->hasAdminPermission($module, 'write'),
+                'update' => $this->hasAdminPermission($module, 'update'),
+                'delete' => $this->hasAdminPermission($module, 'delete'),
+            ];
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @return HasMany<ActivityLog, $this>
+     */
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
     }
 
     /**

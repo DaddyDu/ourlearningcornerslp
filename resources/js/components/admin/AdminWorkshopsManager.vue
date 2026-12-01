@@ -1,0 +1,1697 @@
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import {
+    CalendarPlus,
+    ExternalLink,
+    FileText,
+    FolderOpen,
+    FolderPlus,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Search,
+    Trash2,
+    Users,
+    Video,
+} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import AdminPagination from '@/components/admin/AdminPagination.vue';
+import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.vue';
+import InputError from '@/components/InputError.vue';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { store as storeGroup, update as updateGroup } from '@/routes/admin/groups';
+import { destroy as destroyMaterial, store as storeMaterial, update as updateMaterial } from '@/routes/admin/materials';
+import { destroy as destroySession, store as storeSession, update as updateSession } from '@/routes/admin/sessions';
+import { store as storeWorkshop, update as updateWorkshop } from '@/routes/admin/workshops';
+import { download as downloadMaterial } from '@/routes/materials';
+import type {
+    AdminEnrollmentItem,
+    AdminGroupItem,
+    AdminMaterialItem,
+    AdminModulePermissions,
+    AdminSessionItem,
+    AdminSessionOverview,
+    AdminWorkshopItem,
+} from '@/types/admin';
+
+const props = defineProps<{
+    workshops: AdminWorkshopItem[];
+    sessionOverview: AdminSessionOverview;
+    permissions?: AdminModulePermissions;
+    materialPermissions?: AdminModulePermissions;
+    canInspect?: boolean;
+}>();
+
+const emit = defineEmits<{
+    inspect: [enrollment: AdminEnrollmentItem];
+    navigate: [params: Record<string, string | number | null>];
+}>();
+
+const selectedWorkshopId = ref<number>(props.workshops[0]?.id ?? 0);
+
+const activeWorkshop = computed(
+    () => props.workshops.find((w) => w.id === selectedWorkshopId.value) ?? props.workshops[0] ?? null,
+);
+
+const selectedSessionId = ref<number | null>(
+    props.sessionOverview.session_id ?? props.workshops[0]?.sessions[0]?.id ?? null,
+);
+
+const selectedSession = computed<AdminSessionItem | null>(() => {
+    const sessions = activeWorkshop.value?.sessions ?? [];
+
+    return sessions.find((s) => s.id === selectedSessionId.value) ?? sessions[0] ?? null;
+});
+
+function selectSession(sessionId: number): void {
+    selectedSessionId.value = sessionId;
+    emit('navigate', {
+        session_id: sessionId,
+        session_participants_page: 1,
+        session_materials_page: 1,
+    });
+}
+
+const createWorkshopOpen = ref(false);
+const createGroupOpen = ref(false);
+const createSessionOpen = ref(false);
+const sessionDetailTab = ref<'participants' | 'materials'>('participants');
+const sessionSearch = ref('');
+
+const filteredSessions = computed(() => {
+    const sessions = activeWorkshop.value?.sessions ?? [];
+    const q = sessionSearch.value.trim().toLowerCase();
+
+    if (q === '') {
+        return sessions;
+    }
+
+    return sessions.filter((s) =>
+        `${s.session_number} ${s.title} ${s.group_name} ${s.starts_label}`.toLowerCase().includes(q),
+    );
+});
+
+const workshopForm = useForm({
+    title: '',
+    slug: '',
+    subtitle: '',
+    category: 'Upcoming Cohorts',
+    description: '',
+    price: 3500,
+    currency: 'PHP',
+    recording_access_days: 90,
+    is_featured: false,
+    is_active: true,
+});
+
+const groupForm = useForm({
+    workshop_id: props.workshops[0]?.id ?? 0,
+    name: '',
+    capacity: 8,
+});
+
+const sessionForm = useForm({
+    workshop_id: props.workshops[0]?.id ?? 0,
+    workshop_group_id: '' as number | '',
+    session_number: (props.workshops[0]?.sessions.length ?? 0) + 1,
+    title: '',
+    starts_at: '',
+    ends_at: '',
+    join_opens_minutes_before: 60,
+    meeting_url: '',
+    recording_url: '',
+});
+
+watch(selectedWorkshopId, () => {
+    sessionForm.workshop_group_id = '';
+    sessionForm.session_number = (activeWorkshop.value?.sessions.length ?? 0) + 1;
+    sessionForm.clearErrors();
+    groupForm.clearErrors();
+    const firstSessionId = activeWorkshop.value?.sessions[0]?.id ?? null;
+    selectedSessionId.value = firstSessionId;
+    if (firstSessionId !== null) {
+        emit('navigate', {
+            session_id: firstSessionId,
+            session_participants_page: 1,
+            session_materials_page: 1,
+        });
+    }
+});
+
+function openCreateWorkshop(): void {
+    workshopForm.clearErrors();
+    createWorkshopOpen.value = true;
+}
+
+function submitWorkshop(): void {
+    workshopForm.post(storeWorkshop.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            workshopForm.reset('title', 'slug', 'subtitle', 'description');
+            createWorkshopOpen.value = false;
+        },
+    });
+}
+
+function openCreateGroup(): void {
+    groupForm.clearErrors();
+    createGroupOpen.value = true;
+}
+
+function submitGroup(): void {
+    if (!activeWorkshop.value) {
+        return;
+    }
+
+    groupForm.workshop_id = activeWorkshop.value.id;
+    groupForm.post(storeGroup.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            groupForm.reset('name');
+            createGroupOpen.value = false;
+        },
+    });
+}
+
+function openCreateSession(): void {
+    sessionForm.workshop_group_id = '';
+    sessionForm.session_number = (activeWorkshop.value?.sessions.length ?? 0) + 1;
+    sessionForm.clearErrors();
+    createSessionOpen.value = true;
+}
+
+function submitSession(): void {
+    if (!activeWorkshop.value) {
+        return;
+    }
+
+    sessionForm.workshop_id = activeWorkshop.value.id;
+    sessionForm.post(storeSession.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            sessionForm.reset('title', 'starts_at', 'ends_at', 'meeting_url', 'recording_url', 'workshop_group_id');
+            sessionForm.session_number = (activeWorkshop.value?.sessions.length ?? 0) + 1;
+            createSessionOpen.value = false;
+        },
+    });
+}
+
+const deleteSessionForm = useForm({});
+const deletingSession = ref<AdminSessionItem | null>(null);
+
+function confirmDeleteSession(): void {
+    if (!deletingSession.value) {
+        return;
+    }
+
+    deleteSessionForm.delete(destroySession.url(deletingSession.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            deletingSession.value = null;
+        },
+    });
+}
+
+const editingWorkshop = ref<AdminWorkshopItem | null>(null);
+const editWorkshopForm = useForm({
+    title: '',
+    slug: '',
+    subtitle: '',
+    category: 'Upcoming Cohorts',
+    description: '',
+    price: 0,
+    currency: 'PHP',
+    recording_access_days: 90,
+    is_featured: false,
+    is_active: true,
+});
+
+function openEditWorkshop(workshop: AdminWorkshopItem): void {
+    editingWorkshop.value = workshop;
+    editWorkshopForm.title = workshop.title;
+    editWorkshopForm.slug = workshop.slug;
+    editWorkshopForm.subtitle = workshop.subtitle;
+    editWorkshopForm.category = workshop.category;
+    editWorkshopForm.description = workshop.description;
+    editWorkshopForm.price = workshop.price;
+    editWorkshopForm.currency = workshop.currency;
+    editWorkshopForm.recording_access_days = workshop.recording_access_days;
+    editWorkshopForm.is_featured = workshop.is_featured;
+    editWorkshopForm.is_active = workshop.is_active;
+    editWorkshopForm.clearErrors();
+}
+
+function submitEditWorkshop(): void {
+    if (!editingWorkshop.value) {
+        return;
+    }
+
+    editWorkshopForm.put(updateWorkshop.url(editingWorkshop.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingWorkshop.value = null;
+        },
+    });
+}
+
+const editingGroup = ref<AdminGroupItem | null>(null);
+const editGroupForm = useForm({
+    name: '',
+    capacity: 8,
+});
+
+function openEditGroup(group: AdminGroupItem): void {
+    editingGroup.value = group;
+    editGroupForm.name = group.name;
+    editGroupForm.capacity = group.capacity;
+    editGroupForm.clearErrors();
+}
+
+function submitEditGroup(): void {
+    if (!editingGroup.value) {
+        return;
+    }
+
+    editGroupForm.put(updateGroup.url(editingGroup.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingGroup.value = null;
+        },
+    });
+}
+
+const editingSession = ref<AdminSessionItem | null>(null);
+const editSessionForm = useForm({
+    workshop_group_id: '' as number | '',
+    session_number: 1,
+    title: '',
+    starts_at: '',
+    ends_at: '',
+    join_opens_minutes_before: 60,
+    meeting_url: '',
+    recording_url: '',
+    recording_available_at: '',
+});
+
+function openEditSession(session: AdminSessionItem): void {
+    editingSession.value = session;
+    editSessionForm.workshop_group_id = session.workshop_group_id ?? '';
+    editSessionForm.session_number = session.session_number;
+    editSessionForm.title = session.title;
+    editSessionForm.starts_at = session.starts_at;
+    editSessionForm.ends_at = session.ends_at;
+    editSessionForm.join_opens_minutes_before = session.join_opens_minutes_before;
+    editSessionForm.meeting_url = session.meeting_url ?? '';
+    editSessionForm.recording_url = session.recording_url ?? '';
+    editSessionForm.recording_available_at = session.recording_available_at ?? '';
+    editSessionForm.clearErrors();
+}
+
+function submitEditSession(): void {
+    if (!editingSession.value) {
+        return;
+    }
+
+    editSessionForm.put(updateSession.url(editingSession.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingSession.value = null;
+        },
+    });
+}
+
+const createMaterialOpen = ref(false);
+const createMaterialFileRef = ref<HTMLInputElement | null>(null);
+const materialForm = useForm<{
+    workshop_id: number;
+    workshop_group_id: number | '';
+    type: 'handout' | 'resource_link' | 'recording';
+    title: string;
+    description: string;
+    file: File | null;
+    external_url: string;
+    is_published: boolean;
+}>({
+    workshop_id: 0,
+    workshop_group_id: '',
+    type: 'handout',
+    title: '',
+    description: '',
+    file: null,
+    external_url: '',
+    is_published: true,
+});
+
+function openCreateMaterial(): void {
+    if (!activeWorkshop.value) {
+        return;
+    }
+
+    materialForm.workshop_id = activeWorkshop.value.id;
+    materialForm.workshop_group_id = selectedSession.value?.workshop_group_id ?? '';
+    materialForm.type = 'handout';
+    materialForm.reset('title', 'description', 'file', 'external_url');
+    materialForm.is_published = true;
+    materialForm.clearErrors();
+
+    if (createMaterialFileRef.value) {
+        createMaterialFileRef.value.value = '';
+    }
+
+    createMaterialOpen.value = true;
+}
+
+function onCreateMaterialFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    materialForm.file = input.files?.[0] ?? null;
+}
+
+function submitCreateMaterial(): void {
+    materialForm.post(storeMaterial.url(), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            materialForm.reset('title', 'description', 'file', 'external_url');
+            if (createMaterialFileRef.value) {
+                createMaterialFileRef.value.value = '';
+            }
+            createMaterialOpen.value = false;
+        },
+    });
+}
+
+const editingMaterial = ref<AdminMaterialItem | null>(null);
+const editMaterialFileRef = ref<HTMLInputElement | null>(null);
+const editMaterialForm = useForm<{
+    workshop_group_id: number | '';
+    type: 'handout' | 'resource_link' | 'recording';
+    title: string;
+    description: string;
+    file: File | null;
+    external_url: string;
+    is_published: boolean;
+}>({
+    workshop_group_id: '',
+    type: 'handout',
+    title: '',
+    description: '',
+    file: null,
+    external_url: '',
+    is_published: true,
+});
+
+function openEditMaterial(item: AdminMaterialItem): void {
+    editingMaterial.value = item;
+    editMaterialForm.workshop_group_id = item.workshop_group_id ?? '';
+    editMaterialForm.type = item.type;
+    editMaterialForm.title = item.title;
+    editMaterialForm.description = item.description ?? '';
+    editMaterialForm.file = null;
+    editMaterialForm.external_url = item.external_url ?? '';
+    editMaterialForm.is_published = item.is_published;
+    editMaterialForm.clearErrors();
+
+    if (editMaterialFileRef.value) {
+        editMaterialFileRef.value.value = '';
+    }
+}
+
+function onEditMaterialFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    editMaterialForm.file = input.files?.[0] ?? null;
+}
+
+function submitEditMaterial(): void {
+    if (!editingMaterial.value) {
+        return;
+    }
+
+    editMaterialForm
+        .transform((data) => ({
+            ...data,
+            _method: 'put',
+        }))
+        .post(updateMaterial.url(editingMaterial.value.id), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                editingMaterial.value = null;
+            },
+        });
+}
+
+const deleteMaterialForm = useForm({});
+const deletingMaterial = ref<AdminMaterialItem | null>(null);
+
+function confirmDeleteMaterial(): void {
+    if (!deletingMaterial.value) {
+        return;
+    }
+
+    deleteMaterialForm.delete(destroyMaterial.url(deletingMaterial.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            deletingMaterial.value = null;
+        },
+    });
+}
+</script>
+
+<template>
+    <div class="space-y-6">
+        <!-- Workshop Selector & Actions Header -->
+        <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-bold text-[#1F2D2B]">Workshops &amp; Sessions</h2>
+                    <p v-if="activeWorkshop" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52635E]">
+                        <span>{{ activeWorkshop.category }}</span>
+                        <span>·</span>
+                        <span class="font-medium text-[#1F2D2B]">₱{{ activeWorkshop.price.toLocaleString() }}</span>
+                        <span>·</span>
+                        <span>{{ activeWorkshop.recording_access_days }}d replay access</span>
+                        <span>·</span>
+                        <span
+                            class="font-semibold"
+                            :class="activeWorkshop.is_active ? 'text-emerald-700' : 'text-amber-700'"
+                        >
+                            {{ activeWorkshop.is_active ? 'Active' : 'Inactive' }}
+                        </span>
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <select
+                        v-model.number="selectedWorkshopId"
+                        class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2 text-sm font-medium text-[#1F2D2B]"
+                    >
+                        <option v-for="w in workshops" :key="w.id" :value="w.id">
+                            {{ w.title }}
+                        </option>
+                    </select>
+                    <button
+                        v-if="activeWorkshop && permissions?.update !== false"
+                        type="button"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCD5C8] bg-white text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                        title="Edit Workshop"
+                        aria-label="Edit Workshop"
+                        @click="openEditWorkshop(activeWorkshop)"
+                    >
+                        <Pencil class="h-4 w-4" />
+                    </button>
+                    <button
+                        v-if="permissions?.write !== false"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                        @click="openCreateWorkshop"
+                    >
+                        <Plus class="h-3.5 w-3.5" />
+                        <span>New Workshop</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cohorts & Sessions Lists -->
+        <div v-if="activeWorkshop" class="grid gap-6 lg:grid-cols-12">
+            <!-- Cohort Groups -->
+            <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs lg:col-span-4">
+                <div class="flex items-center justify-between gap-2 pb-4">
+                    <div class="flex items-center gap-2">
+                        <FolderPlus class="h-4 w-4 text-[#2F6F65]" />
+                        <h3 class="text-sm font-bold text-[#1F2D2B]">Cohort Groups</h3>
+                    </div>
+                    <button
+                        v-if="permissions?.write !== false"
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                        @click="openCreateGroup"
+                    >
+                        <Plus class="h-3.5 w-3.5" />
+                        <span>Add</span>
+                    </button>
+                </div>
+
+                <div v-if="activeWorkshop.groups.length > 0" class="divide-y divide-[#F0EBE1] border-t border-[#F0EBE1]">
+                    <div
+                        v-for="group in activeWorkshop.groups"
+                        :key="group.id"
+                        class="flex items-center justify-between gap-3 py-3 text-xs"
+                    >
+                        <div class="min-w-0">
+                            <p class="truncate font-semibold text-[#1F2D2B]">{{ group.name }}</p>
+                            <p class="text-[#52635E]">
+                                {{ group.enrollments_count }} / {{ group.capacity }} enrolled
+                            </p>
+                        </div>
+                        <button
+                            v-if="permissions?.update !== false"
+                            type="button"
+                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                            title="Edit group"
+                            aria-label="Edit group"
+                            @click="openEditGroup(group)"
+                        >
+                            <Pencil class="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                </div>
+                <p v-else class="border-t border-[#F0EBE1] pt-4 text-xs text-[#6B7B76]">
+                    No cohort groups created yet.
+                </p>
+            </div>
+
+            <!-- Live Sessions -->
+            <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs lg:col-span-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4">
+                    <div class="flex items-center gap-2">
+                        <CalendarPlus class="h-4 w-4 text-[#D96B43]" />
+                        <h3 class="text-sm font-bold text-[#1F2D2B]">
+                            Scheduled Sessions ({{ filteredSessions.length }})
+                        </h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="relative">
+                            <Search class="absolute top-2 left-2.5 h-3.5 w-3.5 text-[#7A8884]" />
+                            <input
+                                v-model="sessionSearch"
+                                type="text"
+                                placeholder="Search sessions..."
+                                class="w-40 rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-1.5 pr-3 pl-8 text-xs focus:border-[#2F6F65] focus:outline-none sm:w-48"
+                            />
+                        </div>
+                        <button
+                            v-if="permissions?.write !== false"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-full bg-[#D96B43] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#C35A34]"
+                            @click="openCreateSession"
+                        >
+                            <Plus class="h-3.5 w-3.5" />
+                            <span>Schedule</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    v-if="filteredSessions.length > 0"
+                    class="max-h-96 space-y-2 overflow-y-auto border-t border-[#F0EBE1] pt-4 pr-1"
+                >
+                    <div
+                        v-for="session in filteredSessions"
+                        :key="session.id"
+                        class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs transition"
+                        :class="
+                            selectedSession?.id === session.id
+                                ? 'border-[#2F6F65] bg-[#E7F1EE]/40'
+                                : 'border-[#F0EBE1] bg-[#FDFBF7]/70 hover:border-[#DCD5C8]'
+                        "
+                    >
+                        <button
+                            type="button"
+                            class="min-w-0 flex-1 text-left"
+                            @click="selectSession(session.id)"
+                        >
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold text-[#1F2D2B]">
+                                    #{{ session.session_number }} · {{ session.title }}
+                                </span>
+                                <span
+                                    v-if="selectedSession?.id === session.id"
+                                    class="rounded-full bg-[#2F6F65] px-2 py-0.5 text-[10px] font-semibold text-white"
+                                >
+                                    Selected
+                                </span>
+                            </div>
+                            <p class="mt-0.5 text-[#52635E]">
+                                {{ session.group_name }} · {{ session.starts_label }}
+                            </p>
+                        </button>
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger as-child>
+                                <button
+                                    type="button"
+                                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-white hover:text-[#1F2D2B]"
+                                    aria-label="Session actions"
+                                >
+                                    <MoreHorizontal class="h-4 w-4" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" class="w-44">
+                                <DropdownMenuItem v-if="permissions?.update !== false" @click="openEditSession(session)">
+                                    <Pencil class="mr-2 h-3.5 w-3.5" />
+                                    Edit Session
+                                </DropdownMenuItem>
+                                <DropdownMenuItem v-if="session.meeting_url" as-child>
+                                    <a :href="session.meeting_url" target="_blank" rel="noopener noreferrer">
+                                        <ExternalLink class="mr-2 h-3.5 w-3.5" />
+                                        Open Zoom Link
+                                    </a>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem v-if="session.recording_url" as-child>
+                                    <a :href="session.recording_url" target="_blank" rel="noopener noreferrer">
+                                        <Video class="mr-2 h-3.5 w-3.5" />
+                                        Watch Recording
+                                    </a>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator v-if="permissions?.delete !== false" />
+                                <DropdownMenuItem v-if="permissions?.delete !== false" class="text-red-600 focus:text-red-600" @click="deletingSession = session">
+                                    <Trash2 class="mr-2 h-3.5 w-3.5" />
+                                    Remove Session
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                </div>
+                <p v-else class="border-t border-[#F0EBE1] pt-4 text-xs text-[#6B7B76]">
+                    No sessions scheduled for this workshop yet.
+                </p>
+            </div>
+        </div>
+
+        <!-- Session Details: Segmented Participants & Materials Inspector -->
+        <div
+            v-if="activeWorkshop && selectedSession"
+            class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] pb-4">
+                <div>
+                    <p class="text-[11px] font-semibold tracking-wider text-[#2F6F65] uppercase">
+                        Session Workspace
+                    </p>
+                    <h3 class="mt-0.5 text-base font-bold text-[#1F2D2B]">
+                        #{{ selectedSession.session_number }} · {{ selectedSession.title }}
+                    </h3>
+                    <p class="text-xs text-[#52635E]">
+                        {{ selectedSession.group_name }} · {{ selectedSession.starts_label }}
+                    </p>
+                </div>
+
+                <!-- Segmented Switcher -->
+                <div class="flex items-center gap-2">
+                    <div class="inline-flex rounded-full border border-[#E8E2D6] bg-[#FDFBF7] p-1">
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
+                            :class="
+                                sessionDetailTab === 'participants'
+                                    ? 'bg-[#2F6F65] text-white shadow-2xs'
+                                    : 'text-[#52635E] hover:text-[#1F2D2B]'
+                            "
+                            @click="sessionDetailTab = 'participants'"
+                        >
+                            <Users class="h-3.5 w-3.5" />
+                            <span>Participants ({{ sessionOverview.participants.total }})</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
+                            :class="
+                                sessionDetailTab === 'materials'
+                                    ? 'bg-[#2F6F65] text-white shadow-2xs'
+                                    : 'text-[#52635E] hover:text-[#1F2D2B]'
+                            "
+                            @click="sessionDetailTab = 'materials'"
+                        >
+                            <FolderOpen class="h-3.5 w-3.5" />
+                            <span>Materials ({{ sessionOverview.materials.total }})</span>
+                        </button>
+                    </div>
+
+                    <button
+                        v-if="sessionDetailTab === 'materials' && materialPermissions?.write !== false"
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-full bg-[#2F6F65] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                        @click="openCreateMaterial"
+                    >
+                        <Plus class="h-3.5 w-3.5" />
+                        <span>Add Material</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Participants List -->
+            <div v-if="sessionDetailTab === 'participants'" class="mt-4">
+                <div v-if="sessionOverview.participants.data.length > 0" class="divide-y divide-[#F0EBE1]">
+                    <div
+                        v-for="participant in sessionOverview.participants.data"
+                        :key="participant.id"
+                        class="flex flex-wrap items-center justify-between gap-4 py-3.5 text-xs"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-[#1F2D2B]">{{ participant.user_name }}</p>
+                            <p class="mt-0.5 text-[#52635E]">
+                                {{ participant.user_email }}
+                                <span v-if="participant.user_phone"> · {{ participant.user_phone }}</span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="rounded-full bg-[#E7F1EE] px-2.5 py-1 text-[11px] font-semibold text-[#2F6F65]">
+                                {{ participant.group_name ?? 'Assigned' }}
+                            </span>
+                            <button
+                                v-if="canInspect !== false"
+                                type="button"
+                                class="rounded-full border border-[#DCD5C8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F2D2B] transition hover:bg-[#F7F3EA]"
+                                @click="emit('inspect', participant)"
+                            >
+                                Inspect
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <p
+                    v-else
+                    class="rounded-2xl border border-dashed border-[#DCD5C8] bg-[#FDFBF7] p-6 text-center text-xs text-[#6B7B76]"
+                >
+                    No participants are assigned to this session's cohort group yet.
+                </p>
+
+                <AdminPagination
+                    :current-page="sessionOverview.participants.current_page"
+                    :last-page="sessionOverview.participants.last_page"
+                    :from="sessionOverview.participants.from"
+                    :to="sessionOverview.participants.to"
+                    :total="sessionOverview.participants.total"
+                    item-label="participants"
+                    @change="emit('navigate', { session_id: selectedSession.id, session_participants_page: $event })"
+                />
+            </div>
+
+            <!-- Connected Materials & Recordings List -->
+            <div v-else class="mt-4">
+                <div v-if="sessionOverview.materials.data.length > 0" class="divide-y divide-[#F0EBE1]">
+                    <div
+                        v-for="material in sessionOverview.materials.data"
+                        :key="material.id"
+                        class="flex flex-wrap items-center justify-between gap-4 py-3.5 text-xs"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-semibold text-[#1F2D2B]">{{ material.title }}</p>
+                            <p class="mt-0.5 text-[#52635E]">
+                                {{ material.type }} · {{ material.group_name }} ·
+                                <span :class="material.is_published ? 'text-emerald-700' : 'text-amber-700'">
+                                    {{ material.is_published ? 'Published' : 'Draft' }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a
+                                v-if="material.file_path"
+                                :href="downloadMaterial.url(material.id, { query: { inline: 1 } })"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                            >
+                                <FileText class="h-3.5 w-3.5" />
+                                <span>View File</span>
+                            </a>
+                            <a
+                                v-else-if="material.external_url"
+                                :href="material.external_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#3B4C48] transition hover:bg-[#F7F3EA]"
+                            >
+                                <ExternalLink class="h-3.5 w-3.5" />
+                                <span>Open Link</span>
+                            </a>
+
+                            <DropdownMenu v-if="materialPermissions?.update !== false || materialPermissions?.delete !== false || (material.file_path && material.external_url)">
+                                <DropdownMenuTrigger as-child>
+                                    <button
+                                        type="button"
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                                        aria-label="Material actions"
+                                    >
+                                        <MoreHorizontal class="h-4 w-4" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" class="w-40">
+                                    <DropdownMenuItem v-if="materialPermissions?.update !== false" @click="openEditMaterial(material)">
+                                        <Pencil class="mr-2 h-3.5 w-3.5" />
+                                        Edit Material
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem v-if="material.file_path && material.external_url" as-child>
+                                        <a :href="material.external_url" target="_blank" rel="noopener noreferrer">
+                                            <ExternalLink class="mr-2 h-3.5 w-3.5" />
+                                            Open Link
+                                        </a>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator v-if="materialPermissions?.delete !== false" />
+                                    <DropdownMenuItem v-if="materialPermissions?.delete !== false" class="text-red-600 focus:text-red-600" @click="deletingMaterial = material">
+                                        <Trash2 class="mr-2 h-3.5 w-3.5" />
+                                        Delete
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </div>
+                </div>
+                <p
+                    v-else
+                    class="rounded-2xl border border-dashed border-[#DCD5C8] bg-[#FDFBF7] p-6 text-center text-xs text-[#6B7B76]"
+                >
+                    No materials or recordings connected to this session's workshop/group yet.
+                </p>
+
+                <AdminPagination
+                    :current-page="sessionOverview.materials.current_page"
+                    :last-page="sessionOverview.materials.last_page"
+                    :from="sessionOverview.materials.from"
+                    :to="sessionOverview.materials.to"
+                    :total="sessionOverview.materials.total"
+                    item-label="materials"
+                    @change="emit('navigate', { session_id: selectedSession.id, session_materials_page: $event })"
+                />
+            </div>
+        </div>
+
+        <!-- Create Workshop Dialog -->
+        <Dialog :open="createWorkshopOpen" @update:open="createWorkshopOpen = $event">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Create Workshop</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        Add a new parent workshop or cohort program.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitWorkshop">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <input
+                            v-model="workshopForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="workshopForm.errors.title" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Slug</label>
+                        <input
+                            v-model="workshopForm.slug"
+                            type="text"
+                            required
+                            placeholder="early-language-cohort"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="workshopForm.errors.slug" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Category</label>
+                        <select
+                            v-model="workshopForm.category"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        >
+                            <option value="Upcoming Cohorts">Upcoming Cohorts</option>
+                            <option value="Parent Coaching">Parent Coaching</option>
+                            <option value="Self-Paced / Replay">Self-Paced / Replay</option>
+                        </select>
+                        <InputError class="mt-1" :message="workshopForm.errors.category" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Price (PHP)</label>
+                        <input
+                            v-model.number="workshopForm.price"
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="workshopForm.errors.price" />
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Subtitle</label>
+                        <input
+                            v-model="workshopForm.subtitle"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="workshopForm.errors.subtitle" />
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <textarea
+                            v-model="workshopForm.description"
+                            rows="3"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="workshopForm.errors.description" />
+                    </div>
+
+                    <DialogFooter class="gap-2 sm:col-span-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="createWorkshopOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="workshopForm.processing"
+                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                        >
+                            {{ workshopForm.processing ? 'Saving...' : 'Save Workshop' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Create Cohort Group Dialog -->
+        <Dialog :open="createGroupOpen" @update:open="createGroupOpen = $event">
+            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Add Cohort Group</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        {{ activeWorkshop?.title }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitGroup">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Group Name</label>
+                        <input
+                            v-model="groupForm.name"
+                            type="text"
+                            required
+                            placeholder="New group name (e.g., Phrase Users)"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="groupForm.errors.name" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Capacity</label>
+                        <input
+                            v-model.number="groupForm.capacity"
+                            type="number"
+                            min="1"
+                            required
+                            placeholder="Capacity"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="groupForm.errors.capacity" />
+                    </div>
+                    <InputError :message="groupForm.errors.workshop_id" />
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="createGroupOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="groupForm.processing"
+                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                        >
+                            {{ groupForm.processing ? 'Adding...' : 'Add Cohort Group' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Schedule Session Dialog -->
+        <Dialog :open="createSessionOpen" @update:open="createSessionOpen = $event">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Schedule Live Session</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        {{ activeWorkshop?.title }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submitSession">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session Title</label>
+                        <input
+                            v-model="sessionForm.title"
+                            type="text"
+                            required
+                            placeholder="Session title"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="sessionForm.errors.title" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Group</label>
+                        <select
+                            v-model="sessionForm.workshop_group_id"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        >
+                            <option value="">All Groups (Shared)</option>
+                            <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
+                                {{ g.name }}
+                            </option>
+                        </select>
+                        <InputError class="mt-1" :message="sessionForm.errors.workshop_group_id" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Starts At</label>
+                        <input
+                            v-model="sessionForm.starts_at"
+                            type="datetime-local"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="sessionForm.errors.starts_at" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Ends At</label>
+                        <input
+                            v-model="sessionForm.ends_at"
+                            type="datetime-local"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="sessionForm.errors.ends_at" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Zoom Meeting URL</label>
+                        <input
+                            v-model="sessionForm.meeting_url"
+                            type="url"
+                            placeholder="https://zoom.us/j/..."
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="sessionForm.errors.meeting_url" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session #</label>
+                            <input
+                                v-model.number="sessionForm.session_number"
+                                type="number"
+                                min="0"
+                                max="100"
+                                required
+                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            />
+                            <InputError class="mt-1" :message="sessionForm.errors.session_number" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Opens Before (mins)</label>
+                            <input
+                                v-model.number="sessionForm.join_opens_minutes_before"
+                                type="number"
+                                min="0"
+                                max="1440"
+                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            />
+                            <InputError class="mt-1" :message="sessionForm.errors.join_opens_minutes_before" />
+                        </div>
+                    </div>
+                    <InputError class="sm:col-span-2" :message="sessionForm.errors.workshop_id" />
+
+                    <DialogFooter class="gap-2 sm:col-span-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="createSessionOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="sessionForm.processing"
+                            class="rounded-full bg-[#D96B43] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C35A34] disabled:opacity-60"
+                        >
+                            {{ sessionForm.processing ? 'Scheduling...' : 'Schedule Session' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Workshop Dialog -->
+        <Dialog :open="editingWorkshop !== null" @update:open="(open) => !open && (editingWorkshop = null)">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Edit Workshop</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        Update workshop details, pricing, and visibility.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitEditWorkshop">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <input
+                            v-model="editWorkshopForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.title" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Slug</label>
+                        <input
+                            v-model="editWorkshopForm.slug"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.slug" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Category</label>
+                        <select
+                            v-model="editWorkshopForm.category"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        >
+                            <option value="Upcoming Cohorts">Upcoming Cohorts</option>
+                            <option value="Parent Coaching">Parent Coaching</option>
+                            <option value="Self-Paced / Replay">Self-Paced / Replay</option>
+                        </select>
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.category" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Price (PHP)</label>
+                        <input
+                            v-model.number="editWorkshopForm.price"
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.price" />
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Subtitle</label>
+                        <input
+                            v-model="editWorkshopForm.subtitle"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.subtitle" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Recording Access (Days)</label>
+                        <input
+                            v-model.number="editWorkshopForm.recording_access_days"
+                            type="number"
+                            min="1"
+                            max="3650"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.recording_access_days" />
+                    </div>
+                    <div class="flex items-center gap-4 pt-5">
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
+                            <input v-model="editWorkshopForm.is_featured" type="checkbox" class="accent-[#2F6F65]" />
+                            <span>Featured</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
+                            <input v-model="editWorkshopForm.is_active" type="checkbox" class="accent-[#2F6F65]" />
+                            <span>Active</span>
+                        </label>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <textarea
+                            v-model="editWorkshopForm.description"
+                            rows="3"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editWorkshopForm.errors.description" />
+                    </div>
+
+                    <DialogFooter class="gap-2 sm:col-span-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="editingWorkshop = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editWorkshopForm.processing"
+                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                        >
+                            {{ editWorkshopForm.processing ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Cohort Group Dialog -->
+        <Dialog :open="editingGroup !== null" @update:open="(open) => !open && (editingGroup = null)">
+            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Edit Cohort Group</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        Update group name or maximum capacity.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitEditGroup">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Group Name</label>
+                        <input
+                            v-model="editGroupForm.name"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editGroupForm.errors.name" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Capacity</label>
+                        <input
+                            v-model.number="editGroupForm.capacity"
+                            type="number"
+                            min="1"
+                            max="500"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editGroupForm.errors.capacity" />
+                    </div>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="editingGroup = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editGroupForm.processing"
+                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                        >
+                            {{ editGroupForm.processing ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Session Dialog -->
+        <Dialog :open="editingSession !== null" @update:open="(open) => !open && (editingSession = null)">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Edit Scheduled Session</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        View or update session schedule, Zoom link, or recording link.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submitEditSession">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session Title</label>
+                        <input
+                            v-model="editSessionForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.title" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Group</label>
+                        <select
+                            v-model="editSessionForm.workshop_group_id"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        >
+                            <option value="">All Groups (Shared)</option>
+                            <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
+                                {{ g.name }}
+                            </option>
+                        </select>
+                        <InputError class="mt-1" :message="editSessionForm.errors.workshop_group_id" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Starts At</label>
+                        <input
+                            v-model="editSessionForm.starts_at"
+                            type="datetime-local"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.starts_at" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Ends At</label>
+                        <input
+                            v-model="editSessionForm.ends_at"
+                            type="datetime-local"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.ends_at" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session #</label>
+                        <input
+                            v-model.number="editSessionForm.session_number"
+                            type="number"
+                            min="0"
+                            max="100"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.session_number" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Opens Before (mins)</label>
+                        <input
+                            v-model.number="editSessionForm.join_opens_minutes_before"
+                            type="number"
+                            min="0"
+                            max="1440"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.join_opens_minutes_before" />
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Zoom Meeting URL</label>
+                        <input
+                            v-model="editSessionForm.meeting_url"
+                            type="url"
+                            placeholder="https://zoom.us/j/..."
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.meeting_url" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Recording URL</label>
+                        <input
+                            v-model="editSessionForm.recording_url"
+                            type="url"
+                            placeholder="https://..."
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.recording_url" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Recording Available At</label>
+                        <input
+                            v-model="editSessionForm.recording_available_at"
+                            type="datetime-local"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                        />
+                        <InputError class="mt-1" :message="editSessionForm.errors.recording_available_at" />
+                    </div>
+
+                    <DialogFooter class="gap-2 sm:col-span-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="editingSession = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editSessionForm.processing"
+                            class="rounded-full bg-[#D96B43] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C35A34] disabled:opacity-60"
+                        >
+                            {{ editSessionForm.processing ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <ConfirmDeleteDialog
+            :open="deletingSession !== null"
+            title="Remove Scheduled Session"
+            :description="`Are you sure you want to remove &quot;${deletingSession?.title ?? ''}&quot;? This action cannot be undone.`"
+            :processing="deleteSessionForm.processing"
+            @update:open="(open) => !open && (deletingSession = null)"
+            @confirm="confirmDeleteSession"
+        />
+
+        <!-- Add Material Dialog -->
+        <Dialog :open="createMaterialOpen" @update:open="createMaterialOpen = $event">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Add Material or Recording</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        {{ activeWorkshop?.title }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitCreateMaterial">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Visibility</label>
+                            <select
+                                v-model="materialForm.workshop_group_id"
+                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            >
+                                <option value="">All Groups</option>
+                                <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
+                                    {{ g.name }}
+                                </option>
+                            </select>
+                            <InputError class="mt-1" :message="materialForm.errors.workshop_group_id" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Material Type</label>
+                            <select
+                                v-model="materialForm.type"
+                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            >
+                                <option value="handout">Handout (PDF / File)</option>
+                                <option value="resource_link">Additional Resource Link</option>
+                                <option value="recording">Session Recording</option>
+                            </select>
+                            <InputError class="mt-1" :message="materialForm.errors.type" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <input
+                            v-model="materialForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="materialForm.errors.title" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <input
+                            v-model="materialForm.description"
+                            type="text"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="materialForm.errors.description" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Private File (Optional)</label>
+                        <input
+                            ref="createMaterialFileRef"
+                            type="file"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs"
+                            @change="onCreateMaterialFileChange"
+                        />
+                        <InputError class="mt-1" :message="materialForm.errors.file" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">External URL (Optional)</label>
+                        <input
+                            v-model="materialForm.external_url"
+                            type="url"
+                            placeholder="https://..."
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="materialForm.errors.external_url" />
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
+                        <input v-model="materialForm.is_published" type="checkbox" class="accent-[#2F6F65]" />
+                        <span>Publish immediately</span>
+                    </label>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="createMaterialOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="materialForm.processing"
+                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                        >
+                            {{ materialForm.processing ? 'Saving...' : 'Save Material' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Material Dialog -->
+        <Dialog :open="editingMaterial !== null" @update:open="(open) => !open && (editingMaterial = null)">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1F2D2B]">Edit Material</DialogTitle>
+                    <DialogDescription class="text-xs text-[#52635E]">
+                        {{ editingMaterial?.workshop_title }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitEditMaterial">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Visibility</label>
+                            <select
+                                v-model="editMaterialForm.workshop_group_id"
+                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            >
+                                <option value="">All Groups</option>
+                                <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
+                                    {{ g.name }}
+                                </option>
+                            </select>
+                            <InputError class="mt-1" :message="editMaterialForm.errors.workshop_group_id" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Material Type</label>
+                            <select
+                                v-model="editMaterialForm.type"
+                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            >
+                                <option value="handout">Handout (PDF / File)</option>
+                                <option value="resource_link">Additional Resource Link</option>
+                                <option value="recording">Session Recording</option>
+                            </select>
+                            <InputError class="mt-1" :message="editMaterialForm.errors.type" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <input
+                            v-model="editMaterialForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editMaterialForm.errors.title" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <input
+                            v-model="editMaterialForm.description"
+                            type="text"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editMaterialForm.errors.description" />
+                    </div>
+
+                    <div
+                        v-if="editingMaterial?.file_path"
+                        class="flex items-center justify-between rounded-xl border border-[#E8E2D6] bg-white px-3 py-2 text-xs"
+                    >
+                        <span class="truncate text-[#52635E]">Current attachment uploaded</span>
+                        <a
+                            :href="downloadMaterial.url(editingMaterial.id, { query: { inline: 1 } })"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 font-semibold text-[#2F6F65] hover:underline"
+                        >
+                            <FileText class="h-3.5 w-3.5" />
+                            <span>View Attachment</span>
+                        </a>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Replace File (Optional)</label>
+                        <input
+                            ref="editMaterialFileRef"
+                            type="file"
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs"
+                            @change="onEditMaterialFileChange"
+                        />
+                        <InputError class="mt-1" :message="editMaterialForm.errors.file" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">External URL (Optional)</label>
+                        <input
+                            v-model="editMaterialForm.external_url"
+                            type="url"
+                            placeholder="https://..."
+                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                        />
+                        <InputError class="mt-1" :message="editMaterialForm.errors.external_url" />
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
+                        <input v-model="editMaterialForm.is_published" type="checkbox" class="accent-[#2F6F65]" />
+                        <span>Published</span>
+                    </label>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            @click="editingMaterial = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editMaterialForm.processing"
+                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                        >
+                            {{ editMaterialForm.processing ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <ConfirmDeleteDialog
+            :open="deletingMaterial !== null"
+            title="Delete Material"
+            :description="`Are you sure you want to delete &quot;${deletingMaterial?.title ?? ''}&quot;? This action cannot be undone.`"
+            :processing="deleteMaterialForm.processing"
+            @update:open="(open) => !open && (deletingMaterial = null)"
+            @confirm="confirmDeleteMaterial"
+        />
+    </div>
+</template>
