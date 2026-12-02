@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { Bookmark, Download, ExternalLink, FileText, Link2, Lock, PlayCircle } from '@lucide/vue';
+import { ref } from 'vue';
+import VideoPlayerDialog from '@/components/VideoPlayerDialog.vue';
 import { toggleSave } from '@/routes/resources';
 import type { LearningMaterialItem } from '@/types/parent';
 
@@ -8,6 +10,7 @@ const props = defineProps<{
     material: LearningMaterialItem;
 }>();
 
+const playerOpen = ref(false);
 const bookmarkForm = useForm({});
 
 function onToggleSave(): void {
@@ -72,10 +75,25 @@ function onToggleSave(): void {
             </div>
 
             <div v-else class="flex flex-wrap items-center gap-3">
+                <button
+                    v-if="material.is_video && material.stream_url"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                    @click="playerOpen = true"
+                >
+                    <PlayCircle class="h-3.5 w-3.5" />
+                    <span>Watch Video</span>
+                </button>
+
                 <a
                     v-if="material.download_url"
                     :href="material.download_url"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                    class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition"
+                    :class="
+                        material.is_video && material.stream_url
+                            ? 'border border-[#C9D8D3] bg-[#E7F1EE]/60 text-[#2F6F65] hover:bg-[#E7F1EE]'
+                            : 'bg-[#2F6F65] text-white hover:bg-[#24584F]'
+                    "
                 >
                     <Download class="h-3.5 w-3.5" />
                     <span>Download File</span>
@@ -93,5 +111,14 @@ function onToggleSave(): void {
                 </a>
             </div>
         </div>
+
+        <VideoPlayerDialog
+            v-if="material.is_video && material.stream_url"
+            :open="playerOpen"
+            :title="material.title"
+            :src="material.stream_url"
+            :download-url="material.download_url"
+            @update:open="playerOpen = $event"
+        />
     </div>
 </template>

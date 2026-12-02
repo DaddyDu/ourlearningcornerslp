@@ -8,6 +8,7 @@ import {
     FolderPlus,
     MoreHorizontal,
     Pencil,
+    PlayCircle,
     Plus,
     Search,
     Trash2,
@@ -18,6 +19,7 @@ import { computed, ref, watch } from 'vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.vue';
 import InputError from '@/components/InputError.vue';
+import VideoPlayerDialog from '@/components/VideoPlayerDialog.vue';
 import {
     Dialog,
     DialogContent,
@@ -454,6 +456,16 @@ function submitEditMaterial(): void {
         });
 }
 
+const playingMaterial = ref<AdminMaterialItem | null>(null);
+
+function isVideoFile(filePath: string | null): boolean {
+    if (!filePath) {
+        return false;
+    }
+
+    return /\.(mp4|webm|mov|m4v|ogg|ogv)$/i.test(filePath);
+}
+
 const deleteMaterialForm = useForm({});
 const deletingMaterial = ref<AdminMaterialItem | null>(null);
 
@@ -810,8 +822,17 @@ function confirmDeleteMaterial(): void {
                             </p>
                         </div>
                         <div class="flex items-center gap-2">
+                            <button
+                                v-if="material.file_path && isVideoFile(material.file_path)"
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                                @click="playingMaterial = material"
+                            >
+                                <PlayCircle class="h-3.5 w-3.5" />
+                                <span>Play Video</span>
+                            </button>
                             <a
-                                v-if="material.file_path"
+                                v-else-if="material.file_path"
                                 :href="downloadMaterial.url(material.id, { query: { inline: 1 } })"
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -1692,6 +1713,14 @@ function confirmDeleteMaterial(): void {
             :processing="deleteMaterialForm.processing"
             @update:open="(open) => !open && (deletingMaterial = null)"
             @confirm="confirmDeleteMaterial"
+        />
+
+        <VideoPlayerDialog
+            :open="playingMaterial !== null"
+            :title="playingMaterial?.title ?? 'Video Player'"
+            :src="playingMaterial ? downloadMaterial.url(playingMaterial.id, { query: { inline: 1 } }) : null"
+            :download-url="playingMaterial ? downloadMaterial.url(playingMaterial.id) : null"
+            @update:open="(open) => !open && (playingMaterial = null)"
         />
     </div>
 </template>
