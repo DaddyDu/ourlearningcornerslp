@@ -82,6 +82,7 @@ test('guest can register inline during checkout and verify payment to enter stag
         'phone' => '+639171234567',
         'password' => 'Password123!',
         'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
     ]);
 
     /** @var Order $order */
@@ -174,6 +175,7 @@ test('checkout creates paymongo checkout session when configured and verifies on
     $response = $this->actingAs($user)->post(route('checkout.store'), [
         'workshop_id' => $workshop->id,
         'payment_method' => 'gcash',
+        'terms_accepted' => true,
     ]);
 
     $response->assertRedirect('https://checkout.paymongo.com/cs_test_abc123');
@@ -287,6 +289,7 @@ test('already enrolled parent cannot create duplicate checkout and existing pend
         ->post(route('checkout.store'), [
             'workshop_id' => $workshop->id,
             'payment_method' => 'gcash',
+            'terms_accepted' => true,
         ])
         ->assertRedirect(route('checkout.show', $workshop))
         ->assertSessionHasErrors('workshop_id');
@@ -305,4 +308,19 @@ test('already enrolled parent cannot create duplicate checkout and existing pend
     expect($pendingOrder->fresh()->status)->toBe(OrderStatus::Paid)
         ->and(Enrollment::query()->where('user_id', $user->id)->where('workshop_id', $workshop->id)->count())->toBe(1)
         ->and($existingEnrollment->fresh()->id)->toBe($existingEnrollment->id);
+});
+
+test('checkout requires accepting terms and conditions', function () {
+    $user = User::factory()->create();
+    $workshop = Workshop::factory()->create(['price' => 3500]);
+
+    $this->actingAs($user)
+        ->from(route('checkout.show', $workshop))
+        ->post(route('checkout.store'), [
+            'workshop_id' => $workshop->id,
+            'payment_method' => 'gcash',
+            'terms_accepted' => false,
+        ])
+        ->assertRedirect(route('checkout.show', $workshop))
+        ->assertSessionHasErrors('terms_accepted');
 });
