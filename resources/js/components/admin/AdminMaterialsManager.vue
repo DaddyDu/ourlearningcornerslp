@@ -215,28 +215,28 @@ function submitEdit(): void {
 
 <template>
     <div class="space-y-6">
-        <div class="overflow-hidden rounded-3xl border border-[#E8E2D6] bg-white shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] px-6 py-5">
+        <div class="overflow-hidden rounded-3xl border border-[#DCE7F0] bg-white shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] px-6 py-5">
                 <div>
-                    <h2 class="text-lg font-bold text-[#1F2D2B]">Materials &amp; Recordings</h2>
-                    <p class="text-xs text-[#52635E]">
+                    <h2 class="text-lg font-bold text-[#1A3668]">Materials &amp; Recordings</h2>
+                    <p class="text-xs text-[#475569]">
                         Manage handouts, resource links, and session recordings across workshops.
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="relative">
-                        <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#7A8884]" />
+                        <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#64748B]" />
                         <input
                             v-model="searchQuery"
                             type="text"
                             placeholder="Search materials..."
-                            class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-1.5 pr-3 pl-8 text-xs focus:border-[#2F6F65] focus:outline-none"
+                            class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-1.5 pr-3 pl-8 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                     </div>
                     <select
                         v-model="workshopFilter"
-                        class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2 text-xs font-medium text-[#1F2D2B]"
+                        class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                     >
                         <option value="all">All Workshops</option>
                         <option v-for="w in workshops" :key="w.id" :value="String(w.id)">
@@ -246,7 +246,7 @@ function submitEdit(): void {
                     <button
                         v-if="permissions?.write !== false"
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                         @click="openCreateModal"
                     >
                         <Plus class="h-3.5 w-3.5" />
@@ -255,31 +255,31 @@ function submitEdit(): void {
                 </div>
             </div>
 
-            <div v-if="materials.data.length > 0" class="divide-y divide-[#F0EBE1]">
+            <div v-if="materials.data.length > 0" class="divide-y divide-[#E2ECF4]">
                 <div
                     v-for="item in materials.data"
                     :key="item.id"
-                    class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm"
+                    class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm transition hover:bg-[#F4F8FB]/60"
                 >
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold text-[#1F2D2B]">{{ item.title }}</p>
-                        <p class="mt-0.5 text-xs text-[#52635E]">
+                        <p class="truncate font-semibold text-[#1A3668]">{{ item.title }}</p>
+                        <p class="mt-0.5 text-xs text-[#475569]">
                             {{ item.workshop_title }} · {{ item.group_name }} · {{ item.type }} ·
-                            <span :class="item.is_published ? 'text-emerald-700' : 'text-amber-700'">
+                            <span :class="item.is_published ? 'text-[#0EA5A4] font-semibold' : 'text-amber-700'">
                                 {{ item.is_published ? 'Published' : 'Draft' }}
                             </span>
                         </p>
                     </div>
 
                     <div class="flex items-center gap-2.5">
-                        <span class="hidden items-center gap-1 text-xs font-medium text-[#52635E] sm:inline-flex">
-                            <Bookmark class="h-3.5 w-3.5 text-[#D96B43]" />
+                        <span class="hidden items-center gap-1 text-xs font-medium text-[#475569] sm:inline-flex">
+                            <Bookmark class="h-3.5 w-3.5 text-[#E93578]" />
                             {{ item.saved_count }}
                         </span>
                         <button
                             v-if="item.file_path && isVideoFile(item.file_path)"
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
                             @click="playingMaterial = item"
                         >
                             <PlayCircle class="h-3.5 w-3.5" />
@@ -290,7 +290,7 @@ function submitEdit(): void {
                             :href="downloadMaterial.url(item.id, { query: { inline: 1 } })"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
                         >
                             <FileText class="h-3.5 w-3.5" />
                             <span>View File</span>
@@ -300,7 +300,7 @@ function submitEdit(): void {
                             :href="item.external_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 rounded-full border border-[#DCD5C8] bg-[#FDFBF7] px-3 py-1.5 text-xs font-semibold text-[#3B4C48] transition hover:bg-[#F2ECE1]"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                         >
                             <ExternalLink class="h-3.5 w-3.5" />
                             <span>Open Link</span>
@@ -310,7 +310,7 @@ function submitEdit(): void {
                             <DropdownMenuTrigger as-child>
                                 <button
                                     type="button"
-                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
                                     aria-label="Material actions"
                                 >
                                     <MoreHorizontal class="h-4 w-4" />
@@ -337,7 +337,7 @@ function submitEdit(): void {
                     </div>
                 </div>
             </div>
-            <p v-else class="px-6 py-10 text-center text-xs text-[#6B7B76]">
+            <p v-else class="px-6 py-10 text-center text-xs text-[#64748B]">
                 No materials or recordings found for this filter.
             </p>
 
@@ -354,10 +354,10 @@ function submitEdit(): void {
 
         <!-- Add Material Dialog -->
         <Dialog :open="createModalOpen" @update:open="createModalOpen = $event">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Upload Material or Recording</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Upload Material or Recording</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         Attach a handout, resource link, or recording to a workshop.
                     </DialogDescription>
                 </DialogHeader>
@@ -365,20 +365,20 @@ function submitEdit(): void {
                 <form class="space-y-4" @submit.prevent="submit">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Workshop</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Workshop</label>
                             <select
                                 v-model.number="form.workshop_id"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option v-for="w in workshops" :key="w.id" :value="w.id">{{ w.title }}</option>
                             </select>
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Visibility</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Cohort Visibility</label>
                             <select
                                 v-model="form.workshop_group_id"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="">All Groups</option>
                                 <option v-for="g in selectedWorkshopGroups" :key="g.id" :value="g.id">
@@ -391,10 +391,10 @@ function submitEdit(): void {
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Material Type</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Material Type</label>
                             <select
                                 v-model="form.type"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="handout">Handout (PDF / File)</option>
                                 <option value="resource_link">Additional Resource Link</option>
@@ -404,57 +404,57 @@ function submitEdit(): void {
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
                             <input
                                 v-model="form.title"
                                 type="text"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="form.errors.title" />
                         </div>
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
                         <input
                             v-model="form.description"
                             type="text"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Private File (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Private File (Optional)</label>
                         <input
                             ref="fileInputRef"
                             type="file"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs text-[#1A3668]"
                             @change="onFileChange"
                         />
                         <InputError class="mt-1" :message="form.errors.file" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">External URL (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">External URL (Optional)</label>
                         <input
                             v-model="form.external_url"
                             type="url"
                             placeholder="https://..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="form.errors.external_url" />
                     </div>
 
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                        <input v-model="form.is_published" type="checkbox" class="accent-[#2F6F65]" />
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="form.is_published" type="checkbox" class="accent-[#0EA5A4]" />
                         <span>Publish immediately</span>
                     </label>
 
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createModalOpen = false"
                         >
                             Cancel
@@ -462,7 +462,7 @@ function submitEdit(): void {
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ form.processing ? 'Saving...' : 'Save Material' }}
                         </button>
@@ -472,10 +472,10 @@ function submitEdit(): void {
         </Dialog>
 
         <Dialog :open="editingMaterial !== null" @update:open="(open) => !open && (editingMaterial = null)">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit Material</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit Material</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ editingMaterial?.workshop_title }}
                     </DialogDescription>
                 </DialogHeader>
@@ -483,10 +483,10 @@ function submitEdit(): void {
                 <form class="space-y-4" @submit.prevent="submitEdit">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Visibility</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Cohort Visibility</label>
                             <select
                                 v-model="editForm.workshop_group_id"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="">All Groups</option>
                                 <option v-for="g in editingWorkshopGroups" :key="g.id" :value="g.id">
@@ -497,10 +497,10 @@ function submitEdit(): void {
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Material Type</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Material Type</label>
                             <select
                                 v-model="editForm.type"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="handout">Handout (PDF / File)</option>
                                 <option value="resource_link">Additional Resource Link</option>
@@ -511,33 +511,33 @@ function submitEdit(): void {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
                         <input
                             v-model="editForm.title"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editForm.errors.title" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
                         <input
                             v-model="editForm.description"
                             type="text"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editForm.errors.description" />
                     </div>
 
-                    <div v-if="editingMaterial?.file_path" class="flex items-center justify-between rounded-xl border border-[#E8E2D6] bg-white px-3 py-2 text-xs">
-                        <span class="truncate text-[#52635E]">Current attachment uploaded</span>
+                    <div v-if="editingMaterial?.file_path" class="flex items-center justify-between rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs">
+                        <span class="truncate text-[#475569]">Current attachment uploaded</span>
                         <a
                             :href="downloadMaterial.url(editingMaterial.id, { query: { inline: 1 } })"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 font-semibold text-[#2F6F65] hover:underline"
+                            class="inline-flex items-center gap-1 font-semibold text-[#0EA5A4] hover:underline"
                         >
                             <FileText class="h-3.5 w-3.5" />
                             <span>View Attachment</span>
@@ -545,36 +545,36 @@ function submitEdit(): void {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Replace File (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Replace File (Optional)</label>
                         <input
                             ref="editFileInputRef"
                             type="file"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs text-[#1A3668]"
                             @change="onEditFileChange"
                         />
                         <InputError class="mt-1" :message="editForm.errors.file" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">External URL (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">External URL (Optional)</label>
                         <input
                             v-model="editForm.external_url"
                             type="url"
                             placeholder="https://..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editForm.errors.external_url" />
                     </div>
 
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                        <input v-model="editForm.is_published" type="checkbox" class="accent-[#2F6F65]" />
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="editForm.is_published" type="checkbox" class="accent-[#0EA5A4]" />
                         <span>Published</span>
                     </label>
 
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingMaterial = null"
                         >
                             Cancel
@@ -582,7 +582,7 @@ function submitEdit(): void {
                         <button
                             type="submit"
                             :disabled="editForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>

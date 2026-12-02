@@ -23,10 +23,10 @@ const emit = defineEmits<{
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-md">
+        <DialogContent class="border-[#DCE7F0] bg-white sm:max-w-md">
             <DialogHeader>
-                <DialogTitle class="text-[#1F2D2B]">{{ title }}</DialogTitle>
-                <DialogDescription class="text-sm text-[#52635E]">
+                <DialogTitle class="text-[#1A3668]">{{ title }}</DialogTitle>
+                <DialogDescription class="text-sm text-[#475569]">
                     {{ description }}
                 </DialogDescription>
             </DialogHeader>
@@ -35,7 +35,7 @@ const emit = defineEmits<{
                 <button
                     type="button"
                     :disabled="processing"
-                    class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] transition hover:bg-[#F7F3EA] disabled:opacity-60"
+                    class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4] disabled:opacity-60"
                     @click="emit('update:open', false)"
                 >
                     Cancel
@@ -43,7 +43,7 @@ const emit = defineEmits<{
                 <button
                     type="button"
                     :disabled="processing"
-                    class="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                    class="rounded-full bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#BE123C] disabled:opacity-60"
                     @click="emit('confirm')"
                 >
                     {{ processing ? 'Deleting...' : 'Yes, Delete' }}

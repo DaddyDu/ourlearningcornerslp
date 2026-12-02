@@ -479,3 +479,44 @@ test('super admin can manage co-admins with granular permissions and activity lo
 
     expect(User::query()->find($coAdmin->id))->toBeNull();
 });
+
+test('only super admin can dump or truncate manageable database tables', function () {
+    $superAdmin = User::factory()->admin()->create();
+    $coAdmin = User::factory()->admin()->create([
+        'admin_permissions' => [
+            'overview' => ['read' => true, 'write' => true, 'update' => true, 'delete' => true],
+        ],
+    ]);
+    $workshop = Workshop::factory()->create();
+
+    // Co-admin is blocked from database control endpoints
+    $this->actingAs($coAdmin)
+        ->post(route('admin.database.dump'), ['tables' => ['workshops']])
+        ->assertForbidden();
+
+    $this->actingAs($coAdmin)
+        ->post(route('admin.database.truncate'), ['tables' => ['workshops']])
+        ->assertForbidden();
+
+    // Protected tables like users/migrations cannot be truncated even by super admin
+    $this->actingAs($superAdmin)
+        ->from(route('admin.dashboard'))
+        ->post(route('admin.database.truncate'), ['tables' => ['users']])
+        ->assertSessionHasErrors('tables.0');
+
+    // Super admin can dump selected tables
+    $dumpResponse = $this->actingAs($superAdmin)
+        ->post(route('admin.database.dump'), ['tables' => ['workshops']]);
+
+    $dumpResponse->assertOk()
+        ->assertHeader('Content-Type', 'application/json');
+
+    // Super admin can truncate selected tables
+    $this->actingAs($superAdmin)
+        ->post(route('admin.database.truncate'), ['tables' => ['workshops']])
+        ->assertRedirect();
+
+    expect(Workshop::query()->count())->toBe(0)
+        ->and($workshop->fresh())->toBeNull()
+        ->and(ActivityLog::query()->where('module', 'database')->where('action', 'truncated')->exists())->toBeTrue();
+});

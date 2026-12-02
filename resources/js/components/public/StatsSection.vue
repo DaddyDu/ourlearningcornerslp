@@ -20,9 +20,9 @@ const stats = [
 </script>
 
 <template>
-    <section class="border-b border-[#EFE9DD] bg-white py-14 sm:py-16">
+    <section class="border-b border-[#E2ECF4] bg-white py-14 sm:py-16">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <p class="text-center text-xs font-semibold tracking-[0.2em] text-[#7A8884] uppercase">
+            <p class="text-center text-xs font-semibold tracking-[0.2em] text-[#64748B] uppercase">
                 Some Fun Facts About Our Agency?
             </p>
 
@@ -32,10 +32,10 @@ const stats = [
                     :key="stat.label"
                     class="flex flex-col items-center text-center"
                 >
-                    <p class="font-serif text-4xl font-bold tracking-tight text-[#00B4E6] sm:text-5xl">
+                    <p class="font-serif text-4xl font-bold tracking-tight text-[#0EA5A4] sm:text-5xl">
                         {{ stat.value }}
                     </p>
-                    <p class="mt-2.5 text-sm font-medium text-[#52635E]">
+                    <p class="mt-2.5 text-sm font-medium text-[#475569]">
                         {{ stat.label }}
                     </p>
                 </div>

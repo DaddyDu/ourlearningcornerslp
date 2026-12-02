@@ -52,28 +52,28 @@ function formatPeso(amount: number): string {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-3xl border border-[#E8E2D6] bg-white shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] px-6 py-4">
+    <div class="overflow-hidden rounded-3xl border border-[#DCE7F0] bg-white shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] px-6 py-4">
             <div>
-                <h2 class="text-lg font-bold text-[#1F2D2B]">Orders &amp; Payments</h2>
-                <p class="text-xs text-[#52635E]">
+                <h2 class="text-lg font-bold text-[#1A3668]">Orders &amp; Payments</h2>
+                <p class="text-xs text-[#475569]">
                     Verify pending GCash or bank transfer payments to provision Stage 1 access.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
-                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#7A8884]" />
+                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#64748B]" />
                     <input
                         v-model="orderSearch"
                         type="text"
                         placeholder="Search ref, parent, workshop..."
-                        class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-1.5 pr-3 pl-8 text-xs focus:border-[#2F6F65] focus:outline-none"
+                        class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-1.5 pr-3 pl-8 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                     />
                 </div>
                 <select
                     v-model="orderStatus"
-                    class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3 py-1.5 text-xs font-medium text-[#1F2D2B]"
+                    class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-1.5 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                 >
                     <option value="all">All Statuses</option>
                     <option value="pending">Pending</option>
@@ -86,7 +86,7 @@ function formatPeso(amount: number): string {
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-                <thead class="border-b border-[#F0EBE1] bg-[#F7F3EA]/70 text-xs font-semibold text-[#5A6D68] uppercase">
+                <thead class="border-b border-[#E2ECF4] bg-[#F4F8FB] text-xs font-semibold text-[#64748B] uppercase">
                     <tr>
                         <th class="px-5 py-3">Reference</th>
                         <th class="px-5 py-3">Parent</th>
@@ -97,20 +97,20 @@ function formatPeso(amount: number): string {
                         <th class="px-5 py-3 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-[#F0EBE1]">
-                    <tr v-for="order in orders.data" :key="order.id">
-                        <td class="px-5 py-3.5 font-mono text-xs font-semibold text-[#1F2D2B]">
+                <tbody class="divide-y divide-[#E2ECF4]">
+                    <tr v-for="order in orders.data" :key="order.id" class="transition hover:bg-[#F4F8FB]/60">
+                        <td class="px-5 py-3.5 font-mono text-xs font-semibold text-[#1A3668]">
                             {{ order.reference_number }}
                         </td>
                         <td class="px-5 py-3.5">
-                            <p class="font-medium text-[#1F2D2B]">{{ order.user_name }}</p>
-                            <p class="text-xs text-[#6B7B76]">{{ order.user_email }}</p>
+                            <p class="font-medium text-[#1A3668]">{{ order.user_name }}</p>
+                            <p class="text-xs text-[#64748B]">{{ order.user_email }}</p>
                         </td>
-                        <td class="px-5 py-3.5 text-xs text-[#3B4C48]">{{ order.workshop_title }}</td>
-                        <td class="px-5 py-3.5 text-xs uppercase text-[#52635E]">
+                        <td class="px-5 py-3.5 text-xs text-[#475569]">{{ order.workshop_title }}</td>
+                        <td class="px-5 py-3.5 text-xs uppercase text-[#475569]">
                             {{ order.payment_method.replace('_', ' ') }}
                         </td>
-                        <td class="px-5 py-3.5 font-semibold text-[#1F2D2B]">
+                        <td class="px-5 py-3.5 font-semibold text-[#1A3668]">
                             {{ formatPeso(order.amount) }}
                         </td>
                         <td class="px-5 py-3.5">
@@ -118,7 +118,7 @@ function formatPeso(amount: number): string {
                                 class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
                                 :class="
                                     order.status === 'paid'
-                                        ? 'bg-emerald-100 text-emerald-800'
+                                        ? 'bg-[#E6F7F7] text-[#0EA5A4]'
                                         : 'bg-amber-100 text-amber-800'
                                 "
                             >
@@ -130,13 +130,13 @@ function formatPeso(amount: number): string {
                                 v-if="(order.status === 'pending' || !order.has_enrollment) && canVerify !== false"
                                 type="button"
                                 :disabled="verifyForm.processing"
-                                class="inline-flex items-center gap-1.5 rounded-full bg-[#D96B43] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#C35A34] disabled:opacity-60"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667] disabled:opacity-60"
                                 @click="verifyOrder(order.id)"
                             >
                                 <CheckCircle2 class="h-3.5 w-3.5" />
                                 <span>Verify Payment</span>
                             </button>
-                            <span v-else class="text-xs text-[#6B7B76]">
+                            <span v-else class="text-xs text-[#64748B]">
                                 Provisioned
                             </span>
                         </td>

@@ -25,7 +25,7 @@ const navLinks = [
 
 <template>
     <header
-        class="sticky top-0 z-40 border-b border-[#E8E2D6] bg-[#FDFBF7]/95 backdrop-blur-md"
+        class="sticky top-0 z-40 border-b border-[#E2ECF4] bg-white/95 backdrop-blur-md"
     >
         <div
             class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8"
@@ -46,7 +46,7 @@ const navLinks = [
                     v-for="item in navLinks"
                     :key="item.href"
                     :href="item.href"
-                    class="text-sm font-medium text-[#465753] transition hover:text-[#2F6F65]"
+                    class="text-sm font-medium text-[#475569] transition hover:text-[#0EA5A4]"
                 >
                     {{ item.label }}
                 </a>
@@ -56,21 +56,21 @@ const navLinks = [
                 <Link
                     v-if="user"
                     :href="dashboard()"
-                    class="rounded-full border border-[#C9D8D3] bg-white px-4 py-2 text-sm font-medium text-[#2F6F65] transition hover:bg-[#E7F1EE]"
+                    class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50 hover:text-[#0EA5A4]"
                 >
                     Parent Portal
                 </Link>
                 <Link
                     v-else
                     :href="login()"
-                    class="rounded-full border border-[#D8D1C5] bg-white px-4 py-2 text-sm font-medium text-[#1F2D2B] transition hover:border-[#2F6F65] hover:text-[#2F6F65]"
+                    class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50 hover:text-[#0EA5A4]"
                 >
                     Parent Login
                 </Link>
 
                 <a
                     href="#workshops"
-                    class="rounded-full bg-[#D96B43] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C35A34]"
+                    class="rounded-full bg-[#E93578] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
                 >
                     Enroll Now
                 </a>
@@ -78,7 +78,7 @@ const navLinks = [
 
             <button
                 type="button"
-                class="inline-flex items-center justify-center rounded-xl border border-[#E2DBD0] bg-white p-2 text-[#1F2D2B] lg:hidden"
+                class="inline-flex items-center justify-center rounded-xl border border-[#DCE7F0] bg-white p-2 text-[#1A3668] lg:hidden"
                 aria-label="Toggle navigation"
                 @click="mobileMenuOpen = !mobileMenuOpen"
             >
@@ -89,36 +89,36 @@ const navLinks = [
 
         <div
             v-if="mobileMenuOpen"
-            class="border-t border-[#E8E2D6] bg-[#FDFBF7] px-4 py-4 lg:hidden"
+            class="border-t border-[#E2ECF4] bg-white px-4 py-4 lg:hidden"
         >
             <div class="flex flex-col gap-3">
                 <a
                     v-for="item in navLinks"
                     :key="item.href"
                     :href="item.href"
-                    class="rounded-lg px-2 py-1.5 text-sm font-medium text-[#465753] hover:bg-[#E7F1EE] hover:text-[#2F6F65]"
+                    class="rounded-lg px-2 py-1.5 text-sm font-medium text-[#475569] hover:bg-[#E6F7F7] hover:text-[#0EA5A4]"
                     @click="mobileMenuOpen = false"
                 >
                     {{ item.label }}
                 </a>
-                <div class="mt-2 flex flex-col gap-2 border-t border-[#E8E2D6] pt-3">
+                <div class="mt-2 flex flex-col gap-2 border-t border-[#E2ECF4] pt-3">
                     <Link
                         v-if="user"
                         :href="dashboard()"
-                        class="rounded-full border border-[#C9D8D3] bg-white px-4 py-2 text-center text-sm font-medium text-[#2F6F65]"
+                        class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-center text-sm font-semibold text-[#1A3668]"
                     >
                         Parent Portal
                     </Link>
                     <Link
                         v-else
                         :href="login()"
-                        class="rounded-full border border-[#D8D1C5] bg-white px-4 py-2 text-center text-sm font-medium text-[#1F2D2B]"
+                        class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-center text-sm font-semibold text-[#1A3668]"
                     >
                         Parent Login
                     </Link>
                     <a
                         href="#workshops"
-                        class="rounded-full bg-[#D96B43] px-4 py-2 text-center text-sm font-semibold text-white"
+                        class="rounded-full bg-[#E93578] px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-[#D42667]"
                         @click="mobileMenuOpen = false"
                     >
                         Enroll Now

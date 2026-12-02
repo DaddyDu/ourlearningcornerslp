@@ -77,14 +77,14 @@ onBeforeUnmount(() => {
     >
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-                <p class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#2F6F65] uppercase">
+                <p class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#0EA5A4] uppercase">
                     <Images class="h-3.5 w-3.5" />
                     Workshop Moments &amp; Community
                 </p>
-                <h2 class="mt-1 text-3xl font-bold tracking-tight text-[#1F2D2B]">
+                <h2 class="mt-1 text-3xl font-bold tracking-tight text-[#1A3668]">
                     Workshop Gallery
                 </h2>
-                <p class="mt-2 max-w-2xl text-sm text-[#52635E]">
+                <p class="mt-2 max-w-2xl text-sm text-[#475569]">
                     Snapshots from our play-based workshops, parent coaching sessions, and families growing together.
                 </p>
             </div>
@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
             <button
                 v-if="images.length > 8"
                 type="button"
-                class="self-start rounded-full border border-[#C9D8D3] bg-white px-5 py-2 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#E7F1EE] sm:self-auto"
+                class="self-start rounded-full border border-[#DCE7F0] bg-white px-5 py-2 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50 hover:text-[#0EA5A4] sm:self-auto"
                 @click="showAll = !showAll"
             >
                 {{ showAll ? 'Show Fewer Photos' : `View All ${images.length} Photos` }}
@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
                 v-for="(image, index) in visibleImages"
                 :key="image.id"
                 type="button"
-                class="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E8E2D6] bg-[#F7F3EA] shadow-xs focus:ring-2 focus:ring-[#2F6F65] focus:outline-none"
+                class="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#DCE7F0] bg-[#F4F8FB] shadow-xs focus:ring-2 focus:ring-[#0EA5A4] focus:outline-none"
                 @click="openLightbox(index)"
             >
                 <img
@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
                     loading="lazy"
                 />
                 <span
-                    class="absolute inset-0 bg-[#1F2D2B]/0 transition group-hover:bg-[#1F2D2B]/15"
+                    class="absolute inset-0 bg-[#1A3668]/0 transition group-hover:bg-[#1A3668]/15"
                 />
             </button>
         </div>
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
         <Teleport to="body">
             <div
                 v-if="lightboxIndex !== null && images[lightboxIndex]"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2D2B]/90 p-4 backdrop-blur-xs"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-[#1A3668]/90 p-4 backdrop-blur-xs"
                 role="dialog"
                 aria-modal="true"
                 @click.self="closeLightbox"
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
                         :alt="images[lightboxIndex].alt"
                         class="max-h-[80vh] w-auto max-w-full object-contain"
                     />
-                    <div class="bg-[#1F2D2B] px-4 py-2.5 text-center text-xs font-medium text-[#FDFBF7]">
+                    <div class="bg-[#1A3668] px-4 py-2.5 text-center text-xs font-medium text-white">
                         Photo {{ lightboxIndex + 1 }} of {{ images.length }}
                     </div>
                 </div>
