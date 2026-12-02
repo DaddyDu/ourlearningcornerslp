@@ -4,6 +4,8 @@ import {
     Bookmark,
     BookOpen,
     Calendar,
+    ChevronLeft,
+    ChevronRight,
     Folder,
     Home,
     Layers,
@@ -149,12 +151,45 @@ function submitFeedback(): void {
 }
 
 const visibleMaterials = computed(() => {
-    if (!savedOnly.value) {
-        return props.materials;
-    }
+    const q = materialSearch.value.trim().toLowerCase();
 
-    return props.materials.filter((material) => material.is_saved);
+    return props.materials.filter((material) => {
+        if (savedOnly.value && !material.is_saved) {
+            return false;
+        }
+
+        if (q !== '') {
+            const haystack = `${material.title} ${material.description ?? ''}`.toLowerCase();
+            if (!haystack.includes(q)) {
+                return false;
+            }
+        }
+
+        return true;
+    });
 });
+
+const materialSearch = ref('');
+const MATERIALS_PAGE_SIZE = 6;
+const SESSIONS_PAGE_SIZE = 5;
+
+const recordingsPage = ref(1);
+const handoutsPage = ref(1);
+const resourcesPage = ref(1);
+const sessionsPage = ref(1);
+
+watch([materialSearch, savedOnly, () => props.enrollment?.id], () => {
+    recordingsPage.value = 1;
+    handoutsPage.value = 1;
+    resourcesPage.value = 1;
+});
+
+watch(
+    () => props.enrollment?.id,
+    () => {
+        sessionsPage.value = 1;
+    },
+);
 
 const recordings = computed(() =>
     visibleMaterials.value.filter((m) => m.type === 'recording'),
@@ -165,6 +200,36 @@ const handouts = computed(() =>
 const additionalResources = computed(() =>
     visibleMaterials.value.filter((m) => m.type === 'resource_link'),
 );
+
+const recordingsTotalPages = computed(() => Math.max(1, Math.ceil(recordings.value.length / MATERIALS_PAGE_SIZE)));
+const handoutsTotalPages = computed(() => Math.max(1, Math.ceil(handouts.value.length / MATERIALS_PAGE_SIZE)));
+const resourcesTotalPages = computed(() => Math.max(1, Math.ceil(additionalResources.value.length / MATERIALS_PAGE_SIZE)));
+const sessionsTotalPages = computed(() => Math.max(1, Math.ceil(props.sessions.length / SESSIONS_PAGE_SIZE)));
+
+const paginatedRecordings = computed(() => {
+    const start = (recordingsPage.value - 1) * MATERIALS_PAGE_SIZE;
+
+    return recordings.value.slice(start, start + MATERIALS_PAGE_SIZE);
+});
+
+const paginatedHandouts = computed(() => {
+    const start = (handoutsPage.value - 1) * MATERIALS_PAGE_SIZE;
+
+    return handouts.value.slice(start, start + MATERIALS_PAGE_SIZE);
+});
+
+const paginatedResources = computed(() => {
+    const start = (resourcesPage.value - 1) * MATERIALS_PAGE_SIZE;
+
+    return additionalResources.value.slice(start, start + MATERIALS_PAGE_SIZE);
+});
+
+const paginatedSessions = computed(() => {
+    const start = (sessionsPage.value - 1) * SESSIONS_PAGE_SIZE;
+
+    return props.sessions.slice(start, start + SESSIONS_PAGE_SIZE);
+});
+
 const savedCount = computed(() =>
     props.materials.filter((m) => m.is_saved).length,
 );
@@ -522,10 +587,41 @@ const savedCount = computed(() =>
 
                     <div v-if="sessions.length > 0" class="space-y-3">
                         <SessionCard
-                            v-for="session in sessions"
+                            v-for="session in paginatedSessions"
                             :key="session.id"
                             :session="session"
                         />
+
+                        <div
+                            v-if="sessionsTotalPages > 1"
+                            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E2D6] bg-white px-4 py-2.5 text-xs text-[#52635E]"
+                        >
+                            <span>
+                                Page <strong class="text-[#1F2D2B]">{{ sessionsPage }}</strong> of
+                                <strong class="text-[#1F2D2B]">{{ sessionsTotalPages }}</strong>
+                                ({{ sessions.length }} sessions)
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    :disabled="sessionsPage <= 1"
+                                    class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                    @click="sessionsPage--"
+                                >
+                                    <ChevronLeft class="h-3.5 w-3.5" />
+                                    <span>Prev</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    :disabled="sessionsPage >= sessionsTotalPages"
+                                    class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                    @click="sessionsPage++"
+                                >
+                                    <span>Next</span>
+                                    <ChevronRight class="h-3.5 w-3.5" />
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <p v-else class="rounded-2xl border border-[#E8E2D6] bg-white p-6 text-sm text-[#52635E]">
                         No sessions scheduled for your group yet.
@@ -542,62 +638,169 @@ const savedCount = computed(() =>
                             </h2>
                         </div>
 
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition"
-                            :class="
-                                savedOnly
-                                    ? 'border-[#D96B43] bg-[#FDF3EE] text-[#B8522E]'
-                                    : 'border-[#E2DBD0] bg-white text-[#52635E] hover:border-[#2F6F65]'
-                            "
-                            @click="savedOnly = !savedOnly"
-                        >
-                            <Bookmark class="h-3.5 w-3.5" :class="{ 'fill-current': savedOnly }" />
-                            <span>Saved Resources ({{ savedCount }})</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="relative">
+                                <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#7A8884]" />
+                                <input
+                                    v-model="materialSearch"
+                                    type="text"
+                                    placeholder="Search recordings, handouts..."
+                                    class="w-48 rounded-full border border-[#E2DBD0] bg-white py-2 pr-3.5 pl-8 text-xs text-[#1F2D2B] focus:border-[#2F6F65] focus:outline-none sm:w-56"
+                                />
+                            </div>
+
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition"
+                                :class="
+                                    savedOnly
+                                        ? 'border-[#D96B43] bg-[#FDF3EE] text-[#B8522E]'
+                                        : 'border-[#E2DBD0] bg-white text-[#52635E] hover:border-[#2F6F65]'
+                                "
+                                @click="savedOnly = !savedOnly"
+                            >
+                                <Bookmark class="h-3.5 w-3.5" :class="{ 'fill-current': savedOnly }" />
+                                <span>Saved Resources ({{ savedCount }})</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div v-if="visibleMaterials.length === 0" class="rounded-2xl border border-[#E8E2D6] bg-white p-6 text-sm text-[#52635E]">
-                        {{ savedOnly ? 'You have not bookmarked any resources yet.' : 'No learning materials published yet.' }}
+                        {{
+                            materialSearch.trim() !== ''
+                                ? `No materials match "${materialSearch}".`
+                                : savedOnly
+                                  ? 'You have not bookmarked any resources yet.'
+                                  : 'No learning materials published yet.'
+                        }}
                     </div>
 
                     <div v-else class="space-y-6">
                         <div v-if="recordings.length > 0" class="space-y-3">
-                            <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
-                                Session Recordings
-                            </h3>
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
+                                    Session Recordings ({{ recordings.length }})
+                                </h3>
+                            </div>
                             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                                 <MaterialCard
-                                    v-for="material in recordings"
+                                    v-for="material in paginatedRecordings"
                                     :key="material.id"
                                     :material="material"
                                 />
+                            </div>
+                            <div
+                                v-if="recordingsTotalPages > 1"
+                                class="flex items-center justify-between gap-3 rounded-2xl border border-[#E8E2D6] bg-white px-4 py-2.5 text-xs text-[#52635E]"
+                            >
+                                <span>
+                                    Page <strong class="text-[#1F2D2B]">{{ recordingsPage }}</strong> of
+                                    <strong class="text-[#1F2D2B]">{{ recordingsTotalPages }}</strong>
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        :disabled="recordingsPage <= 1"
+                                        class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                        @click="recordingsPage--"
+                                    >
+                                        <ChevronLeft class="h-3.5 w-3.5" />
+                                        <span>Prev</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        :disabled="recordingsPage >= recordingsTotalPages"
+                                        class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                        @click="recordingsPage++"
+                                    >
+                                        <span>Next</span>
+                                        <ChevronRight class="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         <div v-if="handouts.length > 0" class="space-y-3">
                             <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
-                                Handouts
+                                Handouts ({{ handouts.length }})
                             </h3>
                             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                                 <MaterialCard
-                                    v-for="material in handouts"
+                                    v-for="material in paginatedHandouts"
                                     :key="material.id"
                                     :material="material"
                                 />
+                            </div>
+                            <div
+                                v-if="handoutsTotalPages > 1"
+                                class="flex items-center justify-between gap-3 rounded-2xl border border-[#E8E2D6] bg-white px-4 py-2.5 text-xs text-[#52635E]"
+                            >
+                                <span>
+                                    Page <strong class="text-[#1F2D2B]">{{ handoutsPage }}</strong> of
+                                    <strong class="text-[#1F2D2B]">{{ handoutsTotalPages }}</strong>
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        :disabled="handoutsPage <= 1"
+                                        class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                        @click="handoutsPage--"
+                                    >
+                                        <ChevronLeft class="h-3.5 w-3.5" />
+                                        <span>Prev</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        :disabled="handoutsPage >= handoutsTotalPages"
+                                        class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                        @click="handoutsPage++"
+                                    >
+                                        <span>Next</span>
+                                        <ChevronRight class="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         <div v-if="additionalResources.length > 0" class="space-y-3">
                             <h3 class="text-sm font-semibold tracking-wider text-[#5A6D68] uppercase">
-                                Additional Resources
+                                Additional Resources ({{ additionalResources.length }})
                             </h3>
                             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                                 <MaterialCard
-                                    v-for="material in additionalResources"
+                                    v-for="material in paginatedResources"
                                     :key="material.id"
                                     :material="material"
                                 />
+                            </div>
+                            <div
+                                v-if="resourcesTotalPages > 1"
+                                class="flex items-center justify-between gap-3 rounded-2xl border border-[#E8E2D6] bg-white px-4 py-2.5 text-xs text-[#52635E]"
+                            >
+                                <span>
+                                    Page <strong class="text-[#1F2D2B]">{{ resourcesPage }}</strong> of
+                                    <strong class="text-[#1F2D2B]">{{ resourcesTotalPages }}</strong>
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        :disabled="resourcesPage <= 1"
+                                        class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                        @click="resourcesPage--"
+                                    >
+                                        <ChevronLeft class="h-3.5 w-3.5" />
+                                        <span>Prev</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        :disabled="resourcesPage >= resourcesTotalPages"
+                                        class="inline-flex items-center gap-1 rounded-full border border-[#E2DBD0] bg-[#FDFBF7] px-3 py-1 font-semibold text-[#1F2D2B] hover:border-[#2F6F65] disabled:opacity-45"
+                                        @click="resourcesPage++"
+                                    >
+                                        <span>Next</span>
+                                        <ChevronRight class="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
