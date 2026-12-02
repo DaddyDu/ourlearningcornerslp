@@ -23,48 +23,48 @@ function formatPeso(amount: number): string {
 
 <template>
     <article
-        class="group flex h-full flex-col justify-between rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#2F6F65]/40 hover:shadow-md"
+        class="group flex h-full flex-col justify-between rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0EA5A4]/50 hover:shadow-md"
     >
         <div>
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <span
-                    class="inline-flex items-center rounded-full bg-[#E7F1EE] px-3 py-1 text-xs font-semibold text-[#2F6F65]"
+                    class="inline-flex items-center rounded-full bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4]"
                 >
                     {{ workshop.category }}
                 </span>
 
                 <span
                     v-if="workshop.remaining_slots !== null"
-                    class="inline-flex items-center gap-1 rounded-full bg-[#FDF3EE] px-3 py-1 text-xs font-semibold text-[#B8522E]"
+                    class="inline-flex items-center gap-1 rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-semibold text-[#E93578]"
                 >
                     <Users class="h-3.5 w-3.5" />
                     {{ workshop.remaining_slots }} slots left
                 </span>
             </div>
 
-            <h3 class="text-xl font-bold tracking-tight text-[#1F2D2B] transition group-hover:text-[#2F6F65]">
+            <h3 class="text-xl font-bold tracking-tight text-[#1A3668] transition group-hover:text-[#0EA5A4]">
                 {{ workshop.title }}
             </h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#52635E]">
+            <p class="mt-2 text-sm leading-relaxed text-[#475569]">
                 {{ workshop.subtitle }}
             </p>
 
-            <div class="mt-5 space-y-2.5 rounded-2xl bg-[#FDFBF7] p-3.5 text-xs text-[#465753]">
-                <div v-if="workshop.next_session_label" class="flex items-center gap-2 font-medium text-[#1F2D2B]">
-                    <CalendarClock class="h-4 w-4 shrink-0 text-[#D96B43]" />
+            <div class="mt-5 space-y-2.5 rounded-2xl bg-[#F4F8FB] p-3.5 text-xs text-[#475569]">
+                <div v-if="workshop.next_session_label" class="flex items-center gap-2 font-medium text-[#1A3668]">
+                    <CalendarClock class="h-4 w-4 shrink-0 text-[#E93578]" />
                     <span>Next live: {{ workshop.next_session_label }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <PlayCircle class="h-4 w-4 shrink-0 text-[#2F6F65]" />
+                    <PlayCircle class="h-4 w-4 shrink-0 text-[#0EA5A4]" />
                     <span>{{ workshop.recording_access_days }}-day replay access + permanent PDF handouts</span>
                 </div>
             </div>
         </div>
 
-        <div class="mt-6 flex items-center justify-between gap-3 border-t border-[#F0EBE1] pt-5">
+        <div class="mt-6 flex items-center justify-between gap-3 border-t border-[#E2ECF4] pt-5">
             <div>
-                <p class="text-[11px] font-semibold tracking-wide text-[#6B7B76] uppercase">Program Fee</p>
-                <p class="text-2xl font-extrabold tracking-tight text-[#1F2D2B]">
+                <p class="text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">Program Fee</p>
+                <p class="text-2xl font-extrabold tracking-tight text-[#1A3668]">
                     {{ formatPeso(workshop.price) }}
                 </p>
             </div>
@@ -72,13 +72,13 @@ function formatPeso(amount: number): string {
             <div class="flex items-center gap-2">
                 <Link
                     :href="checkoutShow(workshop.slug)"
-                    class="rounded-full border border-[#DCD5C8] px-3.5 py-2.5 text-xs font-semibold text-[#465753] transition hover:border-[#2F6F65] hover:text-[#2F6F65]"
+                    class="rounded-full border border-[#DCE7F0] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                 >
                     Details
                 </Link>
                 <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-[#D96B43] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C35A34]"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
                     @click="$emit('enroll', workshop)"
                 >
                     <span>Enroll</span>

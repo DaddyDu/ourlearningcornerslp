@@ -87,23 +87,23 @@ onBeforeUnmount(() => {
     >
         <div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-                <p class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#2F6F65] uppercase">
+                <p class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#0EA5A4] uppercase">
                     <Sparkles class="h-3.5 w-3.5" />
                     Inside Our Learning Corner
                 </p>
-                <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#1F2D2B] sm:text-3xl">
+                <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#1A3668] sm:text-3xl">
                     Workshops &amp; Moments with Teacher Jacq
                 </h2>
             </div>
-            <p class="max-w-md text-sm text-[#52635E]">
+            <p class="max-w-md text-sm text-[#475569]">
                 A closer look at our play-based parent workshops, small-group sessions, and community.
             </p>
         </div>
 
         <div
-            class="relative overflow-hidden rounded-[2rem] border border-[#E8E2D6] bg-white shadow-md"
+            class="relative overflow-hidden rounded-[2rem] border border-[#DCE7F0] bg-white shadow-md"
         >
-            <div class="relative aspect-[16/9] w-full overflow-hidden bg-[#F7F3EA] sm:aspect-[21/9]">
+            <div class="relative aspect-[16/9] w-full overflow-hidden bg-[#F4F8FB] sm:aspect-[21/9]">
                 <div
                     class="flex h-full transition-transform duration-500 ease-out"
                     :style="{ transform: `translateX(-${currentIndex * 100}%)` }"
@@ -120,15 +120,15 @@ onBeforeUnmount(() => {
                             loading="lazy"
                         />
                         <div
-                            class="absolute inset-0 bg-gradient-to-t from-[#1F2D2B]/80 via-[#1F2D2B]/20 to-transparent"
+                            class="absolute inset-0 bg-gradient-to-t from-[#1A3668]/85 via-[#1A3668]/25 to-transparent"
                         />
                         <div class="absolute inset-x-0 bottom-0 p-5 text-white sm:p-8">
                             <span
-                                class="inline-flex items-center rounded-full bg-[#2F6F65]/90 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-xs"
+                                class="inline-flex items-center rounded-full bg-[#0EA5A4]/90 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-xs"
                             >
                                 {{ slide.badge }}
                             </span>
-                            <p class="mt-2.5 max-w-2xl text-sm font-medium text-[#FDFBF7] sm:text-lg">
+                            <p class="mt-2.5 max-w-2xl text-sm font-medium text-white sm:text-lg">
                                 {{ slide.caption }}
                             </p>
                         </div>
@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
                 <!-- Prev / Next Buttons -->
                 <button
                     type="button"
-                    class="absolute top-1/2 left-3 -translate-y-1/2 rounded-full border border-white/30 bg-[#1F2D2B]/55 p-2.5 text-white backdrop-blur-xs transition hover:bg-[#1F2D2B]/80 sm:left-5"
+                    class="absolute top-1/2 left-3 -translate-y-1/2 rounded-full border border-white/30 bg-[#1A3668]/55 p-2.5 text-white backdrop-blur-xs transition hover:bg-[#1A3668]/80 sm:left-5"
                     aria-label="Previous slide"
                     @click="prev"
                 >
@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
                 </button>
                 <button
                     type="button"
-                    class="absolute top-1/2 right-3 -translate-y-1/2 rounded-full border border-white/30 bg-[#1F2D2B]/55 p-2.5 text-white backdrop-blur-xs transition hover:bg-[#1F2D2B]/80 sm:right-5"
+                    class="absolute top-1/2 right-3 -translate-y-1/2 rounded-full border border-white/30 bg-[#1A3668]/55 p-2.5 text-white backdrop-blur-xs transition hover:bg-[#1A3668]/80 sm:right-5"
                     aria-label="Next slide"
                     @click="next"
                 >
@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Dot & Thumbnail Indicators -->
-            <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[#F0EBE1] bg-white px-5 py-3.5 sm:px-8">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2ECF4] bg-white px-5 py-3.5 sm:px-8">
                 <div class="flex items-center gap-2">
                     <button
                         v-for="(slide, index) in slides"
@@ -164,8 +164,8 @@ onBeforeUnmount(() => {
                         class="h-2.5 rounded-full transition-all"
                         :class="
                             currentIndex === index
-                                ? 'w-8 bg-[#D96B43]'
-                                : 'w-2.5 bg-[#D8D1C5] hover:bg-[#2F6F65]/60'
+                                ? 'w-8 bg-[#E93578]'
+                                : 'w-2.5 bg-[#CBD5E1] hover:bg-[#0EA5A4]/60'
                         "
                         :aria-label="`Go to slide ${index + 1}: ${slide.badge}`"
                         :aria-current="currentIndex === index ? 'true' : 'false'"
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
                     />
                 </div>
 
-                <span class="text-xs font-medium text-[#5A6D68]">
+                <span class="text-xs font-medium text-[#64748B]">
                     {{ currentIndex + 1 }} / {{ slides.length }}
                 </span>
             </div>

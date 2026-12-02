@@ -154,36 +154,36 @@ function submitEditQuestion(): void {
 </script>
 
 <template>
-    <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] pb-4">
+    <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] pb-4">
             <div class="flex items-center gap-2">
-                <ListChecks class="h-5 w-5 text-[#2F6F65]" />
+                <ListChecks class="h-5 w-5 text-[#0EA5A4]" />
                 <div>
-                    <h2 class="text-lg font-bold text-[#1F2D2B]">Screening Form Builder</h2>
-                    <p class="text-xs text-[#52635E]">Configure Stage 1 intake questions per workshop.</p>
+                    <h2 class="text-lg font-bold text-[#1A3668]">Screening Form Builder</h2>
+                    <p class="text-xs text-[#475569]">Configure Stage 1 intake questions per workshop.</p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
-                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#7A8884]" />
+                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#64748B]" />
                     <input
                         v-model="questionSearch"
                         type="text"
                         placeholder="Search questions..."
-                        class="w-40 rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-2 pr-3 pl-8 text-xs focus:border-[#2F6F65] focus:outline-none sm:w-48"
+                        class="w-40 rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-2 pr-3 pl-8 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none sm:w-48"
                     />
                 </div>
                 <select
                     v-model.number="selectedWorkshopId"
-                    class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2 text-sm font-medium text-[#1F2D2B]"
+                    class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2 text-sm font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                 >
                     <option v-for="w in workshops" :key="w.id" :value="w.id">{{ w.title }}</option>
                 </select>
                 <button
                     v-if="activeWorkshop && permissions?.write !== false"
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                     @click="openCreateModal"
                 >
                     <Plus class="h-3.5 w-3.5" />
@@ -193,17 +193,17 @@ function submitEditQuestion(): void {
         </div>
 
         <div v-if="activeWorkshop" class="mt-4">
-            <div v-if="filteredQuestions.length > 0" class="divide-y divide-[#F0EBE1]">
+            <div v-if="filteredQuestions.length > 0" class="divide-y divide-[#E2ECF4]">
                 <div
                     v-for="question in filteredQuestions"
                     :key="question.id"
                     class="flex items-start justify-between gap-4 py-4"
                 >
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-semibold text-[#1F2D2B]">
+                        <p class="text-sm font-semibold text-[#1A3668]">
                             {{ question.sort_order }}. {{ question.question_text }}
                         </p>
-                        <p class="mt-1 text-xs text-[#52635E]">
+                        <p class="mt-1 text-xs text-[#475569]">
                             Type: {{ question.field_type }} ·
                             {{ question.is_required ? 'Required' : 'Optional' }}
                             <span v-if="question.options.length > 0">
@@ -216,7 +216,7 @@ function submitEditQuestion(): void {
                         <DropdownMenuTrigger as-child>
                             <button
                                 type="button"
-                                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
                                 aria-label="Question actions"
                             >
                                 <MoreHorizontal class="h-4 w-4" />
@@ -236,39 +236,39 @@ function submitEditQuestion(): void {
                     </DropdownMenu>
                 </div>
             </div>
-            <p v-else class="py-8 text-center text-xs text-[#6B7B76]">
+            <p v-else class="py-8 text-center text-xs text-[#64748B]">
                 No screening questions configured for this workshop yet.
             </p>
         </div>
 
         <!-- Add Screening Question Dialog -->
         <Dialog :open="createModalOpen" @update:open="createModalOpen = $event">
-            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-lg">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Add Screening Question</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Add Screening Question</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ activeWorkshop?.title }}
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="space-y-4" @submit.prevent="submit">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Question Text</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Question Text</label>
                         <input
                             v-model="form.question_text"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="form.errors.question_text" />
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Field Type</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Field Type</label>
                             <select
                                 v-model="form.field_type"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="text">Text</option>
                                 <option value="textarea">Textarea</option>
@@ -278,40 +278,40 @@ function submitEditQuestion(): void {
                             <InputError class="mt-1" :message="form.errors.field_type" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Order</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Order</label>
                             <input
                                 v-model.number="form.sort_order"
                                 type="number"
                                 min="0"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="form.errors.sort_order" />
                         </div>
                     </div>
 
                     <div v-if="form.field_type === 'select' || form.field_type === 'radio'">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">
                             Options (one per line)
                         </label>
                         <textarea
                             v-model="optionsText"
                             rows="3"
                             placeholder="Option 1&#10;Option 2"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="form.errors.options" />
                     </div>
 
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                        <input v-model="form.is_required" type="checkbox" class="accent-[#2F6F65]" />
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="form.is_required" type="checkbox" class="accent-[#0EA5A4]" />
                         <span>Required question</span>
                     </label>
 
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createModalOpen = false"
                         >
                             Cancel
@@ -319,7 +319,7 @@ function submitEditQuestion(): void {
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ form.processing ? 'Adding...' : 'Add Question' }}
                         </button>
@@ -329,32 +329,32 @@ function submitEditQuestion(): void {
         </Dialog>
 
         <Dialog :open="editingQuestion !== null" @update:open="(open) => !open && (editingQuestion = null)">
-            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-lg">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit Screening Question</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit Screening Question</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         Update question wording, type, or display order.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="space-y-4" @submit.prevent="submitEditQuestion">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Question Text</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Question Text</label>
                         <input
                             v-model="editForm.question_text"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editForm.errors.question_text" />
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Field Type</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Field Type</label>
                             <select
                                 v-model="editForm.field_type"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="text">Text</option>
                                 <option value="textarea">Textarea</option>
@@ -364,40 +364,40 @@ function submitEditQuestion(): void {
                             <InputError class="mt-1" :message="editForm.errors.field_type" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Order</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Order</label>
                             <input
                                 v-model.number="editForm.sort_order"
                                 type="number"
                                 min="0"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="editForm.errors.sort_order" />
                         </div>
                     </div>
 
                     <div v-if="editForm.field_type === 'select' || editForm.field_type === 'radio'">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">
                             Options (one per line)
                         </label>
                         <textarea
                             v-model="editOptionsText"
                             rows="3"
                             placeholder="Option 1&#10;Option 2"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editForm.errors.options" />
                     </div>
 
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                        <input v-model="editForm.is_required" type="checkbox" class="accent-[#2F6F65]" />
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="editForm.is_required" type="checkbox" class="accent-[#0EA5A4]" />
                         <span>Required question</span>
                     </label>
 
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingQuestion = null"
                         >
                             Cancel
@@ -405,7 +405,7 @@ function submitEditQuestion(): void {
                         <button
                             type="submit"
                             :disabled="editForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>

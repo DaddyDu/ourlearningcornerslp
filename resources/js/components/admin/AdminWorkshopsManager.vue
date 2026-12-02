@@ -486,20 +486,20 @@ function confirmDeleteMaterial(): void {
 <template>
     <div class="space-y-6">
         <!-- Workshop Selector & Actions Header -->
-        <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs">
+        <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div class="min-w-0">
-                    <h2 class="text-lg font-bold text-[#1F2D2B]">Workshops &amp; Sessions</h2>
-                    <p v-if="activeWorkshop" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52635E]">
+                    <h2 class="text-lg font-bold text-[#1A3668]">Workshops &amp; Sessions</h2>
+                    <p v-if="activeWorkshop" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#475569]">
                         <span>{{ activeWorkshop.category }}</span>
                         <span>·</span>
-                        <span class="font-medium text-[#1F2D2B]">₱{{ activeWorkshop.price.toLocaleString() }}</span>
+                        <span class="font-medium text-[#1A3668]">₱{{ activeWorkshop.price.toLocaleString() }}</span>
                         <span>·</span>
                         <span>{{ activeWorkshop.recording_access_days }}d replay access</span>
                         <span>·</span>
                         <span
                             class="font-semibold"
-                            :class="activeWorkshop.is_active ? 'text-emerald-700' : 'text-amber-700'"
+                            :class="activeWorkshop.is_active ? 'text-[#0EA5A4]' : 'text-amber-700'"
                         >
                             {{ activeWorkshop.is_active ? 'Active' : 'Inactive' }}
                         </span>
@@ -509,7 +509,7 @@ function confirmDeleteMaterial(): void {
                 <div class="flex flex-wrap items-center gap-2">
                     <select
                         v-model.number="selectedWorkshopId"
-                        class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3.5 py-2 text-sm font-medium text-[#1F2D2B]"
+                        class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2 text-sm font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                     >
                         <option v-for="w in workshops" :key="w.id" :value="w.id">
                             {{ w.title }}
@@ -518,7 +518,7 @@ function confirmDeleteMaterial(): void {
                     <button
                         v-if="activeWorkshop && permissions?.update !== false"
                         type="button"
-                        class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCD5C8] bg-white text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE7F0] bg-white text-[#64748B] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                         title="Edit Workshop"
                         aria-label="Edit Workshop"
                         @click="openEditWorkshop(activeWorkshop)"
@@ -528,7 +528,7 @@ function confirmDeleteMaterial(): void {
                     <button
                         v-if="permissions?.write !== false"
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                         @click="openCreateWorkshop"
                     >
                         <Plus class="h-3.5 w-3.5" />
@@ -541,16 +541,16 @@ function confirmDeleteMaterial(): void {
         <!-- Cohorts & Sessions Lists -->
         <div v-if="activeWorkshop" class="grid gap-6 lg:grid-cols-12">
             <!-- Cohort Groups -->
-            <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs lg:col-span-4">
+            <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs lg:col-span-4">
                 <div class="flex items-center justify-between gap-2 pb-4">
                     <div class="flex items-center gap-2">
-                        <FolderPlus class="h-4 w-4 text-[#2F6F65]" />
-                        <h3 class="text-sm font-bold text-[#1F2D2B]">Cohort Groups</h3>
+                        <FolderPlus class="h-4 w-4 text-[#0EA5A4]" />
+                        <h3 class="text-sm font-bold text-[#1A3668]">Cohort Groups</h3>
                     </div>
                     <button
                         v-if="permissions?.write !== false"
                         type="button"
-                        class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                        class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
                         @click="openCreateGroup"
                     >
                         <Plus class="h-3.5 w-3.5" />
@@ -558,22 +558,22 @@ function confirmDeleteMaterial(): void {
                     </button>
                 </div>
 
-                <div v-if="activeWorkshop.groups.length > 0" class="divide-y divide-[#F0EBE1] border-t border-[#F0EBE1]">
+                <div v-if="activeWorkshop.groups.length > 0" class="divide-y divide-[#E2ECF4] border-t border-[#E2ECF4]">
                     <div
                         v-for="group in activeWorkshop.groups"
                         :key="group.id"
                         class="flex items-center justify-between gap-3 py-3 text-xs"
                     >
                         <div class="min-w-0">
-                            <p class="truncate font-semibold text-[#1F2D2B]">{{ group.name }}</p>
-                            <p class="text-[#52635E]">
+                            <p class="truncate font-semibold text-[#1A3668]">{{ group.name }}</p>
+                            <p class="text-[#475569]">
                                 {{ group.enrollments_count }} / {{ group.capacity }} enrolled
                             </p>
                         </div>
                         <button
                             v-if="permissions?.update !== false"
                             type="button"
-                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
                             title="Edit group"
                             aria-label="Edit group"
                             @click="openEditGroup(group)"
@@ -582,34 +582,34 @@ function confirmDeleteMaterial(): void {
                         </button>
                     </div>
                 </div>
-                <p v-else class="border-t border-[#F0EBE1] pt-4 text-xs text-[#6B7B76]">
+                <p v-else class="border-t border-[#E2ECF4] pt-4 text-xs text-[#64748B]">
                     No cohort groups created yet.
                 </p>
             </div>
 
             <!-- Live Sessions -->
-            <div class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs lg:col-span-8">
+            <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs lg:col-span-8">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-4">
                     <div class="flex items-center gap-2">
-                        <CalendarPlus class="h-4 w-4 text-[#D96B43]" />
-                        <h3 class="text-sm font-bold text-[#1F2D2B]">
+                        <CalendarPlus class="h-4 w-4 text-[#E93578]" />
+                        <h3 class="text-sm font-bold text-[#1A3668]">
                             Scheduled Sessions ({{ filteredSessions.length }})
                         </h3>
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="relative">
-                            <Search class="absolute top-2 left-2.5 h-3.5 w-3.5 text-[#7A8884]" />
+                            <Search class="absolute top-2 left-2.5 h-3.5 w-3.5 text-[#64748B]" />
                             <input
                                 v-model="sessionSearch"
                                 type="text"
                                 placeholder="Search sessions..."
-                                class="w-40 rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-1.5 pr-3 pl-8 text-xs focus:border-[#2F6F65] focus:outline-none sm:w-48"
+                                class="w-40 rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-1.5 pr-3 pl-8 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none sm:w-48"
                             />
                         </div>
                         <button
                             v-if="permissions?.write !== false"
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-full bg-[#D96B43] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#C35A34]"
+                            class="inline-flex items-center gap-1 rounded-full bg-[#E93578] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                             @click="openCreateSession"
                         >
                             <Plus class="h-3.5 w-3.5" />
@@ -620,7 +620,7 @@ function confirmDeleteMaterial(): void {
 
                 <div
                     v-if="filteredSessions.length > 0"
-                    class="max-h-96 space-y-2 overflow-y-auto border-t border-[#F0EBE1] pt-4 pr-1"
+                    class="max-h-96 space-y-2 overflow-y-auto border-t border-[#E2ECF4] pt-4 pr-1"
                 >
                     <div
                         v-for="session in filteredSessions"
@@ -628,8 +628,8 @@ function confirmDeleteMaterial(): void {
                         class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs transition"
                         :class="
                             selectedSession?.id === session.id
-                                ? 'border-[#2F6F65] bg-[#E7F1EE]/40'
-                                : 'border-[#F0EBE1] bg-[#FDFBF7]/70 hover:border-[#DCD5C8]'
+                                ? 'border-[#0EA5A4] bg-[#E6F7F7]/50'
+                                : 'border-[#E2ECF4] bg-[#F4F8FB]/70 hover:border-[#0EA5A4]/50'
                         "
                     >
                         <button
@@ -638,17 +638,17 @@ function confirmDeleteMaterial(): void {
                             @click="selectSession(session.id)"
                         >
                             <div class="flex items-center gap-2">
-                                <span class="font-semibold text-[#1F2D2B]">
+                                <span class="font-semibold text-[#1A3668]">
                                     #{{ session.session_number }} · {{ session.title }}
                                 </span>
                                 <span
                                     v-if="selectedSession?.id === session.id"
-                                    class="rounded-full bg-[#2F6F65] px-2 py-0.5 text-[10px] font-semibold text-white"
+                                    class="rounded-full bg-[#0EA5A4] px-2 py-0.5 text-[10px] font-semibold text-white"
                                 >
                                     Selected
                                 </span>
                             </div>
-                            <p class="mt-0.5 text-[#52635E]">
+                            <p class="mt-0.5 text-[#475569]">
                                 {{ session.group_name }} · {{ session.starts_label }}
                             </p>
                         </button>
@@ -657,7 +657,7 @@ function confirmDeleteMaterial(): void {
                             <DropdownMenuTrigger as-child>
                                 <button
                                     type="button"
-                                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-white hover:text-[#1F2D2B]"
+                                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-white hover:text-[#1A3668]"
                                     aria-label="Session actions"
                                 >
                                     <MoreHorizontal class="h-4 w-4" />
@@ -689,7 +689,7 @@ function confirmDeleteMaterial(): void {
                         </DropdownMenu>
                     </div>
                 </div>
-                <p v-else class="border-t border-[#F0EBE1] pt-4 text-xs text-[#6B7B76]">
+                <p v-else class="border-t border-[#E2ECF4] pt-4 text-xs text-[#64748B]">
                     No sessions scheduled for this workshop yet.
                 </p>
             </div>
@@ -698,31 +698,31 @@ function confirmDeleteMaterial(): void {
         <!-- Session Details: Segmented Participants & Materials Inspector -->
         <div
             v-if="activeWorkshop && selectedSession"
-            class="rounded-3xl border border-[#E8E2D6] bg-white p-6 shadow-xs"
+            class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs"
         >
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] pb-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] pb-4">
                 <div>
-                    <p class="text-[11px] font-semibold tracking-wider text-[#2F6F65] uppercase">
+                    <p class="text-[11px] font-semibold tracking-wider text-[#0EA5A4] uppercase">
                         Session Workspace
                     </p>
-                    <h3 class="mt-0.5 text-base font-bold text-[#1F2D2B]">
+                    <h3 class="mt-0.5 text-base font-bold text-[#1A3668]">
                         #{{ selectedSession.session_number }} · {{ selectedSession.title }}
                     </h3>
-                    <p class="text-xs text-[#52635E]">
+                    <p class="text-xs text-[#475569]">
                         {{ selectedSession.group_name }} · {{ selectedSession.starts_label }}
                     </p>
                 </div>
 
                 <!-- Segmented Switcher -->
                 <div class="flex items-center gap-2">
-                    <div class="inline-flex rounded-full border border-[#E8E2D6] bg-[#FDFBF7] p-1">
+                    <div class="inline-flex rounded-full border border-[#DCE7F0] bg-[#F4F8FB] p-1">
                         <button
                             type="button"
                             class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
                             :class="
                                 sessionDetailTab === 'participants'
-                                    ? 'bg-[#2F6F65] text-white shadow-2xs'
-                                    : 'text-[#52635E] hover:text-[#1F2D2B]'
+                                    ? 'bg-[#0EA5A4] text-white shadow-2xs'
+                                    : 'text-[#475569] hover:text-[#1A3668]'
                             "
                             @click="sessionDetailTab = 'participants'"
                         >
@@ -734,8 +734,8 @@ function confirmDeleteMaterial(): void {
                             class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
                             :class="
                                 sessionDetailTab === 'materials'
-                                    ? 'bg-[#2F6F65] text-white shadow-2xs'
-                                    : 'text-[#52635E] hover:text-[#1F2D2B]'
+                                    ? 'bg-[#0EA5A4] text-white shadow-2xs'
+                                    : 'text-[#475569] hover:text-[#1A3668]'
                             "
                             @click="sessionDetailTab = 'materials'"
                         >
@@ -747,7 +747,7 @@ function confirmDeleteMaterial(): void {
                     <button
                         v-if="sessionDetailTab === 'materials' && materialPermissions?.write !== false"
                         type="button"
-                        class="inline-flex items-center gap-1 rounded-full bg-[#2F6F65] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                        class="inline-flex items-center gap-1 rounded-full bg-[#E93578] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                         @click="openCreateMaterial"
                     >
                         <Plus class="h-3.5 w-3.5" />
@@ -758,27 +758,27 @@ function confirmDeleteMaterial(): void {
 
             <!-- Participants List -->
             <div v-if="sessionDetailTab === 'participants'" class="mt-4">
-                <div v-if="sessionOverview.participants.data.length > 0" class="divide-y divide-[#F0EBE1]">
+                <div v-if="sessionOverview.participants.data.length > 0" class="divide-y divide-[#E2ECF4]">
                     <div
                         v-for="participant in sessionOverview.participants.data"
                         :key="participant.id"
                         class="flex flex-wrap items-center justify-between gap-4 py-3.5 text-xs"
                     >
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-[#1F2D2B]">{{ participant.user_name }}</p>
-                            <p class="mt-0.5 text-[#52635E]">
+                            <p class="font-semibold text-[#1A3668]">{{ participant.user_name }}</p>
+                            <p class="mt-0.5 text-[#475569]">
                                 {{ participant.user_email }}
                                 <span v-if="participant.user_phone"> · {{ participant.user_phone }}</span>
                             </p>
                         </div>
                         <div class="flex items-center gap-3">
-                            <span class="rounded-full bg-[#E7F1EE] px-2.5 py-1 text-[11px] font-semibold text-[#2F6F65]">
+                            <span class="rounded-full bg-[#E6F7F7] px-2.5 py-1 text-[11px] font-semibold text-[#0EA5A4]">
                                 {{ participant.group_name ?? 'Assigned' }}
                             </span>
                             <button
                                 v-if="canInspect !== false"
                                 type="button"
-                                class="rounded-full border border-[#DCD5C8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F2D2B] transition hover:bg-[#F7F3EA]"
+                                class="rounded-full border border-[#DCE7F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                                 @click="emit('inspect', participant)"
                             >
                                 Inspect
@@ -788,7 +788,7 @@ function confirmDeleteMaterial(): void {
                 </div>
                 <p
                     v-else
-                    class="rounded-2xl border border-dashed border-[#DCD5C8] bg-[#FDFBF7] p-6 text-center text-xs text-[#6B7B76]"
+                    class="rounded-2xl border border-dashed border-[#DCE7F0] bg-[#F4F8FB] p-6 text-center text-xs text-[#64748B]"
                 >
                     No participants are assigned to this session's cohort group yet.
                 </p>
@@ -806,17 +806,17 @@ function confirmDeleteMaterial(): void {
 
             <!-- Connected Materials & Recordings List -->
             <div v-else class="mt-4">
-                <div v-if="sessionOverview.materials.data.length > 0" class="divide-y divide-[#F0EBE1]">
+                <div v-if="sessionOverview.materials.data.length > 0" class="divide-y divide-[#E2ECF4]">
                     <div
                         v-for="material in sessionOverview.materials.data"
                         :key="material.id"
                         class="flex flex-wrap items-center justify-between gap-4 py-3.5 text-xs"
                     >
                         <div class="min-w-0 flex-1">
-                            <p class="truncate font-semibold text-[#1F2D2B]">{{ material.title }}</p>
-                            <p class="mt-0.5 text-[#52635E]">
+                            <p class="truncate font-semibold text-[#1A3668]">{{ material.title }}</p>
+                            <p class="mt-0.5 text-[#475569]">
                                 {{ material.type }} · {{ material.group_name }} ·
-                                <span :class="material.is_published ? 'text-emerald-700' : 'text-amber-700'">
+                                <span :class="material.is_published ? 'text-[#0EA5A4] font-semibold' : 'text-amber-700'">
                                     {{ material.is_published ? 'Published' : 'Draft' }}
                                 </span>
                             </p>
@@ -825,7 +825,7 @@ function confirmDeleteMaterial(): void {
                             <button
                                 v-if="material.file_path && isVideoFile(material.file_path)"
                                 type="button"
-                                class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
                                 @click="playingMaterial = material"
                             >
                                 <PlayCircle class="h-3.5 w-3.5" />
@@ -836,7 +836,7 @@ function confirmDeleteMaterial(): void {
                                 :href="downloadMaterial.url(material.id, { query: { inline: 1 } })"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
                             >
                                 <FileText class="h-3.5 w-3.5" />
                                 <span>View File</span>
@@ -846,7 +846,7 @@ function confirmDeleteMaterial(): void {
                                 :href="material.external_url"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1 rounded-full border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#3B4C48] transition hover:bg-[#F7F3EA]"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             >
                                 <ExternalLink class="h-3.5 w-3.5" />
                                 <span>Open Link</span>
@@ -856,7 +856,7 @@ function confirmDeleteMaterial(): void {
                                 <DropdownMenuTrigger as-child>
                                     <button
                                         type="button"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
                                         aria-label="Material actions"
                                     >
                                         <MoreHorizontal class="h-4 w-4" />
@@ -885,7 +885,7 @@ function confirmDeleteMaterial(): void {
                 </div>
                 <p
                     v-else
-                    class="rounded-2xl border border-dashed border-[#DCD5C8] bg-[#FDFBF7] p-6 text-center text-xs text-[#6B7B76]"
+                    class="rounded-2xl border border-dashed border-[#DCE7F0] bg-[#F4F8FB] p-6 text-center text-xs text-[#64748B]"
                 >
                     No materials or recordings connected to this session's workshop/group yet.
                 </p>
@@ -904,41 +904,41 @@ function confirmDeleteMaterial(): void {
 
         <!-- Create Workshop Dialog -->
         <Dialog :open="createWorkshopOpen" @update:open="createWorkshopOpen = $event">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-2xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Create Workshop</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Create Workshop</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         Add a new parent workshop or cohort program.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitWorkshop">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
                         <input
                             v-model="workshopForm.title"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="workshopForm.errors.title" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Slug</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Slug</label>
                         <input
                             v-model="workshopForm.slug"
                             type="text"
                             required
                             placeholder="early-language-cohort"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="workshopForm.errors.slug" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Category</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Category</label>
                         <select
                             v-model="workshopForm.category"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         >
                             <option value="Upcoming Cohorts">Upcoming Cohorts</option>
                             <option value="Parent Coaching">Parent Coaching</option>
@@ -947,34 +947,34 @@ function confirmDeleteMaterial(): void {
                         <InputError class="mt-1" :message="workshopForm.errors.category" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Price (PHP)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Price (PHP)</label>
                         <input
                             v-model.number="workshopForm.price"
                             type="number"
                             min="0"
                             step="1"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="workshopForm.errors.price" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Subtitle</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Subtitle</label>
                         <input
                             v-model="workshopForm.subtitle"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="workshopForm.errors.subtitle" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
                         <textarea
                             v-model="workshopForm.description"
                             rows="3"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="workshopForm.errors.description" />
                     </div>
@@ -982,7 +982,7 @@ function confirmDeleteMaterial(): void {
                     <DialogFooter class="gap-2 sm:col-span-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createWorkshopOpen = false"
                         >
                             Cancel
@@ -990,7 +990,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="workshopForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ workshopForm.processing ? 'Saving...' : 'Save Workshop' }}
                         </button>
@@ -1001,35 +1001,35 @@ function confirmDeleteMaterial(): void {
 
         <!-- Create Cohort Group Dialog -->
         <Dialog :open="createGroupOpen" @update:open="createGroupOpen = $event">
-            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-md">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Add Cohort Group</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Add Cohort Group</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ activeWorkshop?.title }}
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="space-y-4" @submit.prevent="submitGroup">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Group Name</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Group Name</label>
                         <input
                             v-model="groupForm.name"
                             type="text"
                             required
                             placeholder="New group name (e.g., Phrase Users)"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="groupForm.errors.name" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Capacity</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Capacity</label>
                         <input
                             v-model.number="groupForm.capacity"
                             type="number"
                             min="1"
                             required
                             placeholder="Capacity"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="groupForm.errors.capacity" />
                     </div>
@@ -1038,7 +1038,7 @@ function confirmDeleteMaterial(): void {
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createGroupOpen = false"
                         >
                             Cancel
@@ -1046,7 +1046,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="groupForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ groupForm.processing ? 'Adding...' : 'Add Cohort Group' }}
                         </button>
@@ -1057,31 +1057,31 @@ function confirmDeleteMaterial(): void {
 
         <!-- Schedule Session Dialog -->
         <Dialog :open="createSessionOpen" @update:open="createSessionOpen = $event">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Schedule Live Session</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Schedule Live Session</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ activeWorkshop?.title }}
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submitSession">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Session Title</label>
                         <input
                             v-model="sessionForm.title"
                             type="text"
                             required
                             placeholder="Session title"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="sessionForm.errors.title" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Group</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Cohort Group</label>
                         <select
                             v-model="sessionForm.workshop_group_id"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         >
                             <option value="">All Groups (Shared)</option>
                             <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
@@ -1091,56 +1091,56 @@ function confirmDeleteMaterial(): void {
                         <InputError class="mt-1" :message="sessionForm.errors.workshop_group_id" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Starts At</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Starts At</label>
                         <input
                             v-model="sessionForm.starts_at"
                             type="datetime-local"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="sessionForm.errors.starts_at" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Ends At</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Ends At</label>
                         <input
                             v-model="sessionForm.ends_at"
                             type="datetime-local"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="sessionForm.errors.ends_at" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Zoom Meeting URL</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Zoom Meeting URL</label>
                         <input
                             v-model="sessionForm.meeting_url"
                             type="url"
                             placeholder="https://zoom.us/j/..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="sessionForm.errors.meeting_url" />
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session #</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Session #</label>
                             <input
                                 v-model.number="sessionForm.session_number"
                                 type="number"
                                 min="0"
                                 max="100"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="sessionForm.errors.session_number" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Opens Before (mins)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Opens Before (mins)</label>
                             <input
                                 v-model.number="sessionForm.join_opens_minutes_before"
                                 type="number"
                                 min="0"
                                 max="1440"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="sessionForm.errors.join_opens_minutes_before" />
                         </div>
@@ -1150,7 +1150,7 @@ function confirmDeleteMaterial(): void {
                     <DialogFooter class="gap-2 sm:col-span-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createSessionOpen = false"
                         >
                             Cancel
@@ -1158,7 +1158,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="sessionForm.processing"
-                            class="rounded-full bg-[#D96B43] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C35A34] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ sessionForm.processing ? 'Scheduling...' : 'Schedule Session' }}
                         </button>
@@ -1169,40 +1169,40 @@ function confirmDeleteMaterial(): void {
 
         <!-- Edit Workshop Dialog -->
         <Dialog :open="editingWorkshop !== null" @update:open="(open) => !open && (editingWorkshop = null)">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-2xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit Workshop</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit Workshop</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         Update workshop details, pricing, and visibility.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitEditWorkshop">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
                         <input
                             v-model="editWorkshopForm.title"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editWorkshopForm.errors.title" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Slug</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Slug</label>
                         <input
                             v-model="editWorkshopForm.slug"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editWorkshopForm.errors.slug" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Category</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Category</label>
                         <select
                             v-model="editWorkshopForm.category"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         >
                             <option value="Upcoming Cohorts">Upcoming Cohorts</option>
                             <option value="Parent Coaching">Parent Coaching</option>
@@ -1211,56 +1211,56 @@ function confirmDeleteMaterial(): void {
                         <InputError class="mt-1" :message="editWorkshopForm.errors.category" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Price (PHP)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Price (PHP)</label>
                         <input
                             v-model.number="editWorkshopForm.price"
                             type="number"
                             min="0"
                             step="1"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editWorkshopForm.errors.price" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Subtitle</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Subtitle</label>
                         <input
                             v-model="editWorkshopForm.subtitle"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editWorkshopForm.errors.subtitle" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Recording Access (Days)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Recording Access (Days)</label>
                         <input
                             v-model.number="editWorkshopForm.recording_access_days"
                             type="number"
                             min="1"
                             max="3650"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editWorkshopForm.errors.recording_access_days" />
                     </div>
                     <div class="flex items-center gap-4 pt-5">
-                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                            <input v-model="editWorkshopForm.is_featured" type="checkbox" class="accent-[#2F6F65]" />
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                            <input v-model="editWorkshopForm.is_featured" type="checkbox" class="accent-[#0EA5A4]" />
                             <span>Featured</span>
                         </label>
-                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                            <input v-model="editWorkshopForm.is_active" type="checkbox" class="accent-[#2F6F65]" />
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                            <input v-model="editWorkshopForm.is_active" type="checkbox" class="accent-[#0EA5A4]" />
                             <span>Active</span>
                         </label>
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
                         <textarea
                             v-model="editWorkshopForm.description"
                             rows="3"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editWorkshopForm.errors.description" />
                     </div>
@@ -1268,7 +1268,7 @@ function confirmDeleteMaterial(): void {
                     <DialogFooter class="gap-2 sm:col-span-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingWorkshop = null"
                         >
                             Cancel
@@ -1276,7 +1276,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="editWorkshopForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editWorkshopForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>
@@ -1287,34 +1287,34 @@ function confirmDeleteMaterial(): void {
 
         <!-- Edit Cohort Group Dialog -->
         <Dialog :open="editingGroup !== null" @update:open="(open) => !open && (editingGroup = null)">
-            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-md">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit Cohort Group</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit Cohort Group</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         Update group name or maximum capacity.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="space-y-4" @submit.prevent="submitEditGroup">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Group Name</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Group Name</label>
                         <input
                             v-model="editGroupForm.name"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editGroupForm.errors.name" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Capacity</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Capacity</label>
                         <input
                             v-model.number="editGroupForm.capacity"
                             type="number"
                             min="1"
                             max="500"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editGroupForm.errors.capacity" />
                     </div>
@@ -1322,7 +1322,7 @@ function confirmDeleteMaterial(): void {
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingGroup = null"
                         >
                             Cancel
@@ -1330,7 +1330,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="editGroupForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editGroupForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>
@@ -1341,30 +1341,30 @@ function confirmDeleteMaterial(): void {
 
         <!-- Edit Session Dialog -->
         <Dialog :open="editingSession !== null" @update:open="(open) => !open && (editingSession = null)">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit Scheduled Session</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit Scheduled Session</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         View or update session schedule, Zoom link, or recording link.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submitEditSession">
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Session Title</label>
                         <input
                             v-model="editSessionForm.title"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.title" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Group</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Cohort Group</label>
                         <select
                             v-model="editSessionForm.workshop_group_id"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         >
                             <option value="">All Groups (Shared)</option>
                             <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
@@ -1374,75 +1374,75 @@ function confirmDeleteMaterial(): void {
                         <InputError class="mt-1" :message="editSessionForm.errors.workshop_group_id" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Starts At</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Starts At</label>
                         <input
                             v-model="editSessionForm.starts_at"
                             type="datetime-local"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.starts_at" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Ends At</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Ends At</label>
                         <input
                             v-model="editSessionForm.ends_at"
                             type="datetime-local"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.ends_at" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Session #</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Session #</label>
                         <input
                             v-model.number="editSessionForm.session_number"
                             type="number"
                             min="0"
                             max="100"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.session_number" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Opens Before (mins)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Opens Before (mins)</label>
                         <input
                             v-model.number="editSessionForm.join_opens_minutes_before"
                             type="number"
                             min="0"
                             max="1440"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.join_opens_minutes_before" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Zoom Meeting URL</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Zoom Meeting URL</label>
                         <input
                             v-model="editSessionForm.meeting_url"
                             type="url"
                             placeholder="https://zoom.us/j/..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.meeting_url" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Recording URL</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Recording URL</label>
                         <input
                             v-model="editSessionForm.recording_url"
                             type="url"
                             placeholder="https://..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.recording_url" />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Recording Available At</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Recording Available At</label>
                         <input
                             v-model="editSessionForm.recording_available_at"
                             type="datetime-local"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editSessionForm.errors.recording_available_at" />
                     </div>
@@ -1450,7 +1450,7 @@ function confirmDeleteMaterial(): void {
                     <DialogFooter class="gap-2 sm:col-span-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingSession = null"
                         >
                             Cancel
@@ -1458,7 +1458,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="editSessionForm.processing"
-                            class="rounded-full bg-[#D96B43] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C35A34] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editSessionForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>
@@ -1478,10 +1478,10 @@ function confirmDeleteMaterial(): void {
 
         <!-- Add Material Dialog -->
         <Dialog :open="createMaterialOpen" @update:open="createMaterialOpen = $event">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Add Material or Recording</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Add Material or Recording</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ activeWorkshop?.title }}
                     </DialogDescription>
                 </DialogHeader>
@@ -1489,10 +1489,10 @@ function confirmDeleteMaterial(): void {
                 <form class="space-y-4" @submit.prevent="submitCreateMaterial">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Visibility</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Cohort Visibility</label>
                             <select
                                 v-model="materialForm.workshop_group_id"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="">All Groups</option>
                                 <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
@@ -1502,10 +1502,10 @@ function confirmDeleteMaterial(): void {
                             <InputError class="mt-1" :message="materialForm.errors.workshop_group_id" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Material Type</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Material Type</label>
                             <select
                                 v-model="materialForm.type"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="handout">Handout (PDF / File)</option>
                                 <option value="resource_link">Additional Resource Link</option>
@@ -1516,57 +1516,57 @@ function confirmDeleteMaterial(): void {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
                         <input
                             v-model="materialForm.title"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="materialForm.errors.title" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
                         <input
                             v-model="materialForm.description"
                             type="text"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="materialForm.errors.description" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Private File (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Private File (Optional)</label>
                         <input
                             ref="createMaterialFileRef"
                             type="file"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs text-[#1A3668]"
                             @change="onCreateMaterialFileChange"
                         />
                         <InputError class="mt-1" :message="materialForm.errors.file" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">External URL (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">External URL (Optional)</label>
                         <input
                             v-model="materialForm.external_url"
                             type="url"
                             placeholder="https://..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="materialForm.errors.external_url" />
                     </div>
 
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                        <input v-model="materialForm.is_published" type="checkbox" class="accent-[#2F6F65]" />
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="materialForm.is_published" type="checkbox" class="accent-[#0EA5A4]" />
                         <span>Publish immediately</span>
                     </label>
 
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createMaterialOpen = false"
                         >
                             Cancel
@@ -1574,7 +1574,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="materialForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ materialForm.processing ? 'Saving...' : 'Save Material' }}
                         </button>
@@ -1585,10 +1585,10 @@ function confirmDeleteMaterial(): void {
 
         <!-- Edit Material Dialog -->
         <Dialog :open="editingMaterial !== null" @update:open="(open) => !open && (editingMaterial = null)">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit Material</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit Material</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ editingMaterial?.workshop_title }}
                     </DialogDescription>
                 </DialogHeader>
@@ -1596,10 +1596,10 @@ function confirmDeleteMaterial(): void {
                 <form class="space-y-4" @submit.prevent="submitEditMaterial">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Cohort Visibility</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Cohort Visibility</label>
                             <select
                                 v-model="editMaterialForm.workshop_group_id"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="">All Groups</option>
                                 <option v-for="g in activeWorkshop?.groups ?? []" :key="g.id" :value="g.id">
@@ -1609,10 +1609,10 @@ function confirmDeleteMaterial(): void {
                             <InputError class="mt-1" :message="editMaterialForm.errors.workshop_group_id" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Material Type</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Material Type</label>
                             <select
                                 v-model="editMaterialForm.type"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="handout">Handout (PDF / File)</option>
                                 <option value="resource_link">Additional Resource Link</option>
@@ -1623,36 +1623,36 @@ function confirmDeleteMaterial(): void {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Title</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
                         <input
                             v-model="editMaterialForm.title"
                             type="text"
                             required
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editMaterialForm.errors.title" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Description</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
                         <input
                             v-model="editMaterialForm.description"
                             type="text"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editMaterialForm.errors.description" />
                     </div>
 
                     <div
                         v-if="editingMaterial?.file_path"
-                        class="flex items-center justify-between rounded-xl border border-[#E8E2D6] bg-white px-3 py-2 text-xs"
+                        class="flex items-center justify-between rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-xs"
                     >
-                        <span class="truncate text-[#52635E]">Current attachment uploaded</span>
+                        <span class="truncate text-[#475569]">Current attachment uploaded</span>
                         <a
                             :href="downloadMaterial.url(editingMaterial.id, { query: { inline: 1 } })"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 font-semibold text-[#2F6F65] hover:underline"
+                            class="inline-flex items-center gap-1 font-semibold text-[#0EA5A4] hover:underline"
                         >
                             <FileText class="h-3.5 w-3.5" />
                             <span>View Attachment</span>
@@ -1660,36 +1660,36 @@ function confirmDeleteMaterial(): void {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Replace File (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Replace File (Optional)</label>
                         <input
                             ref="editMaterialFileRef"
                             type="file"
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-1.5 text-xs"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs text-[#1A3668]"
                             @change="onEditMaterialFileChange"
                         />
                         <InputError class="mt-1" :message="editMaterialForm.errors.file" />
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">External URL (Optional)</label>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">External URL (Optional)</label>
                         <input
                             v-model="editMaterialForm.external_url"
                             type="url"
                             placeholder="https://..."
-                            class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         />
                         <InputError class="mt-1" :message="editMaterialForm.errors.external_url" />
                     </div>
 
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3B4C48]">
-                        <input v-model="editMaterialForm.is_published" type="checkbox" class="accent-[#2F6F65]" />
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="editMaterialForm.is_published" type="checkbox" class="accent-[#0EA5A4]" />
                         <span>Published</span>
                     </label>
 
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingMaterial = null"
                         >
                             Cancel
@@ -1697,7 +1697,7 @@ function confirmDeleteMaterial(): void {
                         <button
                             type="submit"
                             :disabled="editMaterialForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editMaterialForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>

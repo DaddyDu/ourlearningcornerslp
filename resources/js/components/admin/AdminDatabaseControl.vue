@@ -74,13 +74,13 @@ function executeDump(): void {
 
 <template>
     <div class="space-y-6">
-        <div class="overflow-hidden rounded-3xl border border-[#E8E2D6] bg-white shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] px-6 py-5">
+        <div class="overflow-hidden rounded-3xl border border-[#DCE7F0] bg-white shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] px-6 py-5">
                 <div class="flex items-center gap-2.5">
-                    <Database class="h-5 w-5 text-[#2F6F65]" />
+                    <Database class="h-5 w-5 text-[#0EA5A4]" />
                     <div>
-                        <h2 class="text-lg font-bold text-[#1F2D2B]">Database Control</h2>
-                        <p class="text-xs text-[#52635E]">
+                        <h2 class="text-lg font-bold text-[#1A3668]">Database Control</h2>
+                        <p class="text-xs text-[#475569]">
                             Super-admin utility to export a JSON dump or truncate selected tables to refresh data.
                         </p>
                     </div>
@@ -90,7 +90,7 @@ function executeDump(): void {
                     <button
                         type="button"
                         :disabled="selectedTables.length === 0"
-                        class="inline-flex items-center gap-1.5 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-4 py-2 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2] disabled:cursor-not-allowed disabled:opacity-45"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-4 py-2 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
                         @click="confirmAction = 'dump'"
                     >
                         <Download class="h-3.5 w-3.5" />
@@ -100,7 +100,7 @@ function executeDump(): void {
                     <button
                         type="button"
                         :disabled="selectedTables.length === 0"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#BE123C] disabled:cursor-not-allowed disabled:opacity-45"
                         @click="confirmAction = 'truncate'"
                     >
                         <Trash2 class="h-3.5 w-3.5" />
@@ -109,16 +109,16 @@ function executeDump(): void {
                 </div>
             </div>
 
-            <div class="border-b border-[#F0EBE1] bg-[#FDFBF7] px-6 py-3 text-xs text-[#52635E]">
+            <div class="border-b border-[#E2ECF4] bg-[#F4F8FB] px-6 py-3 text-xs text-[#475569]">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5">
-                        <ShieldAlert class="h-3.5 w-3.5 text-[#D96B43]" />
+                        <ShieldAlert class="h-3.5 w-3.5 text-[#E93578]" />
                         Protected system tables (<code>users</code>, <code>sessions</code>, <code>migrations</code>) are excluded to prevent lockouts.
                     </span>
 
                     <button
                         type="button"
-                        class="font-semibold text-[#2F6F65] hover:underline"
+                        class="font-semibold text-[#0EA5A4] hover:underline"
                         @click="toggleSelectAll"
                     >
                         {{ allSelected ? 'Deselect All' : 'Select All Tables' }}
@@ -128,12 +128,12 @@ function executeDump(): void {
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="border-b border-[#F0EBE1] bg-[#F7F3EA]/70 text-xs font-semibold text-[#5A6D68] uppercase">
+                    <thead class="border-b border-[#E2ECF4] bg-[#F4F8FB] text-xs font-semibold text-[#64748B] uppercase">
                         <tr>
                             <th class="w-12 px-5 py-3">
                                 <input
                                     type="checkbox"
-                                    class="accent-[#2F6F65]"
+                                    class="accent-[#0EA5A4]"
                                     :checked="allSelected"
                                     aria-label="Select all tables"
                                     @change="toggleSelectAll"
@@ -144,29 +144,29 @@ function executeDump(): void {
                             <th class="px-5 py-3 text-right">Rows</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#F0EBE1]">
+                    <tbody class="divide-y divide-[#E2ECF4]">
                         <tr
                             v-for="table in tables"
                             :key="table.name"
-                            class="transition hover:bg-[#FDFBF7]"
+                            class="transition hover:bg-[#F4F8FB]/60"
                         >
                             <td class="px-5 py-3.5">
                                 <input
                                     v-model="selectedTables"
                                     type="checkbox"
                                     :value="table.name"
-                                    class="accent-[#2F6F65]"
+                                    class="accent-[#0EA5A4]"
                                     :aria-label="`Select ${table.name}`"
                                 />
                             </td>
                             <td class="px-5 py-3.5">
-                                <p class="font-semibold text-[#1F2D2B]">{{ table.label }}</p>
-                                <p class="font-mono text-xs text-[#6B7B76]">{{ table.name }}</p>
+                                <p class="font-semibold text-[#1A3668]">{{ table.label }}</p>
+                                <p class="font-mono text-xs text-[#64748B]">{{ table.name }}</p>
                             </td>
-                            <td class="px-5 py-3.5 text-xs text-[#52635E]">
+                            <td class="px-5 py-3.5 text-xs text-[#475569]">
                                 {{ table.description }}
                             </td>
-                            <td class="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#1F2D2B]">
+                            <td class="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#1A3668]">
                                 {{ table.rows.toLocaleString() }}
                             </td>
                         </tr>
@@ -189,18 +189,18 @@ function executeDump(): void {
 
         <!-- Confirmation Dialog for Dump or Truncate -->
         <Dialog :open="confirmAction !== null" @update:open="(open) => !open && (confirmAction = null)">
-            <DialogContent class="border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-lg">
+            <DialogContent class="border-[#DCE7F0] bg-white sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle class="flex items-center gap-2 text-[#1F2D2B]">
+                    <DialogTitle class="flex items-center gap-2 text-[#1A3668]">
                         <AlertTriangle
                             class="h-5 w-5"
-                            :class="confirmAction === 'truncate' ? 'text-red-600' : 'text-[#2F6F65]'"
+                            :class="confirmAction === 'truncate' ? 'text-[#E11D48]' : 'text-[#0EA5A4]'"
                         />
                         <span>
                             {{ confirmAction === 'truncate' ? 'Confirm Table Truncation' : 'Confirm Database Dump' }}
                         </span>
                     </DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogDescription class="text-xs text-[#475569]">
                         <template v-if="confirmAction === 'truncate'">
                             This will permanently delete all rows in the selected tables below. This action cannot be undone.
                         </template>
@@ -210,21 +210,21 @@ function executeDump(): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <div class="max-h-56 space-y-1.5 overflow-y-auto rounded-2xl border border-[#E8E2D6] bg-white p-3 text-xs">
+                <div class="max-h-56 space-y-1.5 overflow-y-auto rounded-2xl border border-[#DCE7F0] bg-[#F4F8FB] p-3 text-xs">
                     <div
                         v-for="item in selectedTableItems"
                         :key="item.name"
                         class="flex items-center justify-between py-1"
                     >
-                        <span class="font-mono font-semibold text-[#1F2D2B]">{{ item.name }}</span>
-                        <span class="text-[#52635E]">{{ item.rows.toLocaleString() }} rows</span>
+                        <span class="font-mono font-semibold text-[#1A3668]">{{ item.name }}</span>
+                        <span class="text-[#475569]">{{ item.rows.toLocaleString() }} rows</span>
                     </div>
                 </div>
 
                 <DialogFooter class="gap-2">
                     <button
                         type="button"
-                        class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                        class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                         @click="confirmAction = null"
                     >
                         Cancel
@@ -232,7 +232,7 @@ function executeDump(): void {
                     <button
                         v-if="confirmAction === 'dump'"
                         type="button"
-                        class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F]"
+                        class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667]"
                         @click="executeDump"
                     >
                         Yes, Download Dump
@@ -241,7 +241,7 @@ function executeDump(): void {
                         v-else-if="confirmAction === 'truncate'"
                         type="button"
                         :disabled="truncateForm.processing"
-                        class="rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        class="rounded-full bg-[#E11D48] px-5 py-2 text-xs font-semibold text-white hover:bg-[#BE123C] disabled:opacity-60"
                         @click="executeTruncate"
                     >
                         {{ truncateForm.processing ? 'Truncating...' : 'Yes, Truncate Tables' }}

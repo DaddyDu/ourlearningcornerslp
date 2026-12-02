@@ -221,28 +221,28 @@ function summarizeAccess(user: AdminUserItem): string {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-3xl border border-[#E8E2D6] bg-white shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0EBE1] px-6 py-5">
+    <div class="overflow-hidden rounded-3xl border border-[#DCE7F0] bg-white shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] px-6 py-5">
             <div>
-                <h2 class="text-lg font-bold text-[#1F2D2B]">Users &amp; Co-Admin Access</h2>
-                <p class="text-xs text-[#52635E]">
+                <h2 class="text-lg font-bold text-[#1A3668]">Users &amp; Co-Admin Access</h2>
+                <p class="text-xs text-[#475569]">
                     Add co-admins and control Read, Write, Update, and Delete access per admin page.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
-                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#7A8884]" />
+                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#64748B]" />
                     <input
                         v-model="searchQuery"
                         type="text"
                         placeholder="Search name or email..."
-                        class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-1.5 pr-3 pl-8 text-xs focus:border-[#2F6F65] focus:outline-none"
+                        class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-1.5 pr-3 pl-8 text-xs text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                     />
                 </div>
                 <select
                     v-model="roleFilter"
-                    class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3 py-1.5 text-xs font-medium text-[#1F2D2B]"
+                    class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-1.5 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                 >
                     <option value="all">All Roles</option>
                     <option value="admin">Admins &amp; Co-Admins</option>
@@ -251,7 +251,7 @@ function summarizeAccess(user: AdminUserItem): string {
                 <button
                     v-if="permissions.write"
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                     @click="openCreateModal"
                 >
                     <UserPlus class="h-3.5 w-3.5" />
@@ -262,7 +262,7 @@ function summarizeAccess(user: AdminUserItem): string {
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-                <thead class="border-b border-[#F0EBE1] bg-[#F7F3EA]/70 text-xs font-semibold text-[#5A6D68] uppercase">
+                <thead class="border-b border-[#E2ECF4] bg-[#F4F8FB] text-xs font-semibold text-[#64748B] uppercase">
                     <tr>
                         <th class="px-5 py-3">User</th>
                         <th class="px-5 py-3">Role</th>
@@ -271,29 +271,29 @@ function summarizeAccess(user: AdminUserItem): string {
                         <th v-if="permissions.update || permissions.delete" class="px-5 py-3 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-[#F0EBE1]">
-                    <tr v-for="item in users.data" :key="item.id">
+                <tbody class="divide-y divide-[#E2ECF4]">
+                    <tr v-for="item in users.data" :key="item.id" class="transition hover:bg-[#F4F8FB]/60">
                         <td class="px-5 py-3.5">
-                            <p class="font-semibold text-[#1F2D2B]">{{ item.name }}</p>
-                            <p class="text-xs text-[#6B7B76]">{{ item.email }}</p>
+                            <p class="font-semibold text-[#1A3668]">{{ item.name }}</p>
+                            <p class="text-xs text-[#64748B]">{{ item.email }}</p>
                         </td>
                         <td class="px-5 py-3.5">
                             <span
                                 class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
                                 :class="
                                     item.role === 'admin'
-                                        ? 'bg-[#E7F1EE] text-[#2F6F65]'
-                                        : 'bg-[#F1F5F9] text-[#475569]'
+                                        ? 'bg-[#E6F7F7] text-[#0EA5A4]'
+                                        : 'bg-[#F4F8FB] text-[#475569]'
                                 "
                             >
                                 <Shield v-if="item.role === 'admin'" class="h-3 w-3" />
                                 {{ item.role === 'admin' ? (item.is_super_admin ? 'Super Admin' : 'Co-Admin') : 'Parent' }}
                             </span>
                         </td>
-                        <td class="max-w-xs truncate px-5 py-3.5 text-xs text-[#52635E]">
+                        <td class="max-w-xs truncate px-5 py-3.5 text-xs text-[#475569]">
                             {{ summarizeAccess(item) }}
                         </td>
-                        <td class="px-5 py-3.5 text-xs text-[#6B7B76]">
+                        <td class="px-5 py-3.5 text-xs text-[#64748B]">
                             {{ item.created_at ?? '—' }}
                         </td>
                         <td v-if="permissions.update || permissions.delete" class="px-5 py-3.5 text-right">
@@ -301,7 +301,7 @@ function summarizeAccess(user: AdminUserItem): string {
                                 <DropdownMenuTrigger as-child>
                                     <button
                                         type="button"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#52635E] transition hover:bg-[#F7F3EA] hover:text-[#1F2D2B]"
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
                                         aria-label="User actions"
                                     >
                                         <MoreHorizontal class="h-4 w-4" />
@@ -341,10 +341,10 @@ function summarizeAccess(user: AdminUserItem): string {
 
         <!-- Create User / Co-Admin Dialog -->
         <Dialog :open="createOpen" @update:open="createOpen = $event">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-2xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Add User / Co-Admin</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Add User / Co-Admin</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         Create a new account and configure page-level Read, Write, Update, and Delete permissions.
                     </DialogDescription>
                 </DialogHeader>
@@ -352,39 +352,39 @@ function summarizeAccess(user: AdminUserItem): string {
                 <form class="space-y-4" @submit.prevent="submitCreate">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Full Name</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Full Name</label>
                             <input
                                 v-model="createForm.name"
                                 type="text"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="createForm.errors.name" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Email</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Email</label>
                             <input
                                 v-model="createForm.email"
                                 type="email"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="createForm.errors.email" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Phone (Optional)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Phone (Optional)</label>
                             <input
                                 v-model="createForm.phone"
                                 type="text"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="createForm.errors.phone" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Account Role</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Account Role</label>
                             <select
                                 v-model="createForm.role"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="admin">Admin / Co-Admin</option>
                                 <option value="parent">Parent / Customer</option>
@@ -392,38 +392,38 @@ function summarizeAccess(user: AdminUserItem): string {
                             <InputError class="mt-1" :message="createForm.errors.role" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Password</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Password</label>
                             <input
                                 v-model="createForm.password"
                                 type="password"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="createForm.errors.password" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Confirm Password</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Confirm Password</label>
                             <input
                                 v-model="createForm.password_confirmation"
                                 type="password"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                         </div>
                     </div>
 
-                    <div v-if="createForm.role === 'admin'" class="space-y-3 rounded-2xl border border-[#E8E2D6] bg-white p-4">
+                    <div v-if="createForm.role === 'admin'" class="space-y-3 rounded-2xl border border-[#DCE7F0] bg-white p-4">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs font-bold text-[#1F2D2B]">Admin Page Access</p>
-                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#2F6F65]">
-                                <input v-model="createForm.is_super_admin" type="checkbox" class="accent-[#2F6F65]" />
+                            <p class="text-xs font-bold text-[#1A3668]">Admin Page Access</p>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#0EA5A4]">
+                                <input v-model="createForm.is_super_admin" type="checkbox" class="accent-[#0EA5A4]" />
                                 <span>Super Admin (Full Access)</span>
                             </label>
                         </div>
 
                         <div v-if="!createForm.is_super_admin" class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
-                                <thead class="border-b border-[#F0EBE1] text-[#5A6D68]">
+                                <thead class="border-b border-[#E2ECF4] text-[#64748B]">
                                     <tr>
                                         <th class="py-2 pr-3">Page / Module</th>
                                         <th class="px-2 py-2 text-center">Read</th>
@@ -432,14 +432,14 @@ function summarizeAccess(user: AdminUserItem): string {
                                         <th class="px-2 py-2 text-center">Delete</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-[#F0EBE1]">
+                                <tbody class="divide-y divide-[#E2ECF4]">
                                     <tr v-for="mod in moduleDefinitions" :key="mod.key">
-                                        <td class="py-2 pr-3 font-medium text-[#1F2D2B]">{{ mod.label }}</td>
+                                        <td class="py-2 pr-3 font-medium text-[#1A3668]">{{ mod.label }}</td>
                                         <td v-for="action in (['read', 'write', 'update', 'delete'] as const)" :key="action" class="px-2 py-2 text-center">
                                             <input
                                                 v-if="mod.actions.includes(action)"
                                                 type="checkbox"
-                                                class="accent-[#2F6F65]"
+                                                class="accent-[#0EA5A4]"
                                                 :checked="createForm.admin_permissions[mod.key][action]"
                                                 @change="toggleModuleAction(createForm.admin_permissions, mod.key, action, ($event.target as HTMLInputElement).checked)"
                                             />
@@ -454,7 +454,7 @@ function summarizeAccess(user: AdminUserItem): string {
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="createOpen = false"
                         >
                             Cancel
@@ -462,7 +462,7 @@ function summarizeAccess(user: AdminUserItem): string {
                         <button
                             type="submit"
                             :disabled="createForm.processing"
-                            class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             <Plus class="h-3.5 w-3.5" />
                             <span>{{ createForm.processing ? 'Creating...' : 'Create Account' }}</span>
@@ -474,10 +474,10 @@ function summarizeAccess(user: AdminUserItem): string {
 
         <!-- Edit User & Permissions Dialog -->
         <Dialog :open="editingUser !== null" @update:open="(open) => !open && (editingUser = null)">
-            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-2xl">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle class="text-[#1F2D2B]">Edit User &amp; Permissions</DialogTitle>
-                    <DialogDescription class="text-xs text-[#52635E]">
+                    <DialogTitle class="text-[#1A3668]">Edit User &amp; Permissions</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
                         {{ editingUser?.email }}
                     </DialogDescription>
                 </DialogHeader>
@@ -485,39 +485,39 @@ function summarizeAccess(user: AdminUserItem): string {
                 <form class="space-y-4" @submit.prevent="submitEdit">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Full Name</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Full Name</label>
                             <input
                                 v-model="editForm.name"
                                 type="text"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="editForm.errors.name" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Email</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Email</label>
                             <input
                                 v-model="editForm.email"
                                 type="email"
                                 required
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="editForm.errors.email" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Phone (Optional)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Phone (Optional)</label>
                             <input
                                 v-model="editForm.phone"
                                 type="text"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="editForm.errors.phone" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Account Role</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Account Role</label>
                             <select
                                 v-model="editForm.role"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             >
                                 <option value="admin">Admin / Co-Admin</option>
                                 <option value="parent">Parent / Customer</option>
@@ -525,29 +525,29 @@ function summarizeAccess(user: AdminUserItem): string {
                             <InputError class="mt-1" :message="editForm.errors.role" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">New Password (Optional)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">New Password (Optional)</label>
                             <input
                                 v-model="editForm.password"
                                 type="password"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                             <InputError class="mt-1" :message="editForm.errors.password" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#3B4C48]">Confirm New Password</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Confirm New Password</label>
                             <input
                                 v-model="editForm.password_confirmation"
                                 type="password"
-                                class="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-sm"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
                         </div>
                     </div>
 
-                    <div v-if="editForm.role === 'admin'" class="space-y-3 rounded-2xl border border-[#E8E2D6] bg-white p-4">
+                    <div v-if="editForm.role === 'admin'" class="space-y-3 rounded-2xl border border-[#DCE7F0] bg-white p-4">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs font-bold text-[#1F2D2B]">Admin Page Access</p>
-                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#2F6F65]">
-                                <input v-model="editForm.is_super_admin" type="checkbox" class="accent-[#2F6F65]" />
+                            <p class="text-xs font-bold text-[#1A3668]">Admin Page Access</p>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#0EA5A4]">
+                                <input v-model="editForm.is_super_admin" type="checkbox" class="accent-[#0EA5A4]" />
                                 <span>Super Admin (Full Access)</span>
                             </label>
                         </div>
@@ -555,7 +555,7 @@ function summarizeAccess(user: AdminUserItem): string {
 
                         <div v-if="!editForm.is_super_admin" class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
-                                <thead class="border-b border-[#F0EBE1] text-[#5A6D68]">
+                                <thead class="border-b border-[#E2ECF4] text-[#64748B]">
                                     <tr>
                                         <th class="py-2 pr-3">Page / Module</th>
                                         <th class="px-2 py-2 text-center">Read</th>
@@ -564,14 +564,14 @@ function summarizeAccess(user: AdminUserItem): string {
                                         <th class="px-2 py-2 text-center">Delete</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-[#F0EBE1]">
+                                <tbody class="divide-y divide-[#E2ECF4]">
                                     <tr v-for="mod in moduleDefinitions" :key="mod.key">
-                                        <td class="py-2 pr-3 font-medium text-[#1F2D2B]">{{ mod.label }}</td>
+                                        <td class="py-2 pr-3 font-medium text-[#1A3668]">{{ mod.label }}</td>
                                         <td v-for="action in (['read', 'write', 'update', 'delete'] as const)" :key="action" class="px-2 py-2 text-center">
                                             <input
                                                 v-if="mod.actions.includes(action)"
                                                 type="checkbox"
-                                                class="accent-[#2F6F65]"
+                                                class="accent-[#0EA5A4]"
                                                 :checked="editForm.admin_permissions[mod.key][action]"
                                                 @change="toggleModuleAction(editForm.admin_permissions, mod.key, action, ($event.target as HTMLInputElement).checked)"
                                             />
@@ -586,7 +586,7 @@ function summarizeAccess(user: AdminUserItem): string {
                     <DialogFooter class="gap-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCD5C8] bg-white px-4 py-2 text-xs font-semibold text-[#3B4C48] hover:bg-[#F7F3EA]"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                             @click="editingUser = null"
                         >
                             Cancel
@@ -594,7 +594,7 @@ function summarizeAccess(user: AdminUserItem): string {
                         <button
                             type="submit"
                             :disabled="editForm.processing"
-                            class="rounded-full bg-[#2F6F65] px-5 py-2 text-xs font-semibold text-white hover:bg-[#24584F] disabled:opacity-60"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
                             {{ editForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>

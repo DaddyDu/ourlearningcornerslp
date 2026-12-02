@@ -18,15 +18,15 @@ const emit = defineEmits<{
 <template>
     <div
         v-if="total > 0"
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EBE1] px-5 py-3.5 text-xs text-[#52635E]"
+        class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2ECF4] px-5 py-3.5 text-xs text-[#475569]"
     >
         <p>
             Showing
-            <span class="font-semibold text-[#1F2D2B]">{{ from ?? 0 }}</span>
+            <span class="font-semibold text-[#1A3668]">{{ from ?? 0 }}</span>
             to
-            <span class="font-semibold text-[#1F2D2B]">{{ to ?? 0 }}</span>
+            <span class="font-semibold text-[#1A3668]">{{ to ?? 0 }}</span>
             of
-            <span class="font-semibold text-[#1F2D2B]">{{ total.toLocaleString() }}</span>
+            <span class="font-semibold text-[#1A3668]">{{ total.toLocaleString() }}</span>
             {{ itemLabel ?? 'records' }}
         </p>
 
@@ -34,21 +34,21 @@ const emit = defineEmits<{
             <button
                 type="button"
                 :disabled="currentPage <= 1"
-                class="inline-flex h-8 items-center gap-1 rounded-full border border-[#DCD5C8] bg-white px-3 font-semibold text-[#1F2D2B] transition hover:bg-[#F7F3EA] disabled:cursor-not-allowed disabled:opacity-45"
+                class="inline-flex h-8 items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4] disabled:cursor-not-allowed disabled:opacity-45"
                 @click="emit('change', currentPage - 1)"
             >
                 <ChevronLeft class="h-3.5 w-3.5" />
                 <span>Prev</span>
             </button>
 
-            <span class="px-2 font-medium text-[#1F2D2B]">
+            <span class="px-2 font-medium text-[#1A3668]">
                 Page {{ currentPage }} of {{ lastPage }}
             </span>
 
             <button
                 type="button"
                 :disabled="currentPage >= lastPage"
-                class="inline-flex h-8 items-center gap-1 rounded-full border border-[#DCD5C8] bg-white px-3 font-semibold text-[#1F2D2B] transition hover:bg-[#F7F3EA] disabled:cursor-not-allowed disabled:opacity-45"
+                class="inline-flex h-8 items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4] disabled:cursor-not-allowed disabled:opacity-45"
                 @click="emit('change', currentPage + 1)"
             >
                 <span>Next</span>

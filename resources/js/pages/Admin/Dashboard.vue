@@ -412,14 +412,14 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
                         </div>
                         <button
                             type="button"
-                            class="rounded-full bg-[#D96B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C35A34]"
+                            class="rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                             @click="reviewingEnrollment = item"
                         >
                             Review &amp; Assign Group
                         </button>
                     </div>
                 </div>
-                <p v-else class="mt-3 text-sm text-[#52635E]">
+                <p v-else class="mt-3 text-sm text-[#475569]">
                     All submitted screening forms have been reviewed.
                 </p>
             </div>
@@ -427,20 +427,20 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
 
         <!-- 2. Registrations & Screening Review Tab -->
         <div v-else-if="activeTab === 'reviews'" class="space-y-4">
-            <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E8E2D6] bg-white p-4">
+            <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-[#DCE7F0] bg-white p-4">
                 <div class="relative flex-1">
-                    <Search class="absolute top-2.5 left-3 h-4 w-4 text-[#7A8884]" />
+                    <Search class="absolute top-2.5 left-3 h-4 w-4 text-[#64748B]" />
                     <input
                         v-model="searchQuery"
                         type="text"
                         placeholder="Search parent name, email, or workshop..."
-                        class="w-full rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] py-2 pr-3 pl-9 text-sm focus:border-[#2F6F65] focus:outline-none"
+                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-2 pr-3 pl-9 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                     />
                 </div>
 
                 <select
                     v-model="stageFilter"
-                    class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3 py-2 text-sm"
+                    class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                 >
                     <option value="all">All Stages</option>
                     <option value="1">Stage 1 · Pending Form</option>
@@ -450,7 +450,7 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
 
                 <select
                     v-model="groupFilter"
-                    class="rounded-xl border border-[#DCD5C8] bg-[#FDFBF7] px-3 py-2 text-sm"
+                    class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                 >
                     <option value="all">All Cohorts</option>
                     <option v-for="g in allGroups" :key="g.id" :value="String(g.id)">
@@ -459,10 +459,10 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
                 </select>
             </div>
 
-            <div class="overflow-hidden rounded-3xl border border-[#E8E2D6] bg-white shadow-xs">
+            <div class="overflow-hidden rounded-3xl border border-[#DCE7F0] bg-white shadow-xs">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
-                        <thead class="border-b border-[#F0EBE1] bg-[#F7F3EA]/70 text-xs font-semibold text-[#5A6D68] uppercase">
+                        <thead class="border-b border-[#E2ECF4] bg-[#F4F8FB] text-xs font-semibold text-[#64748B] uppercase">
                             <tr>
                                 <th class="px-5 py-3">Parent</th>
                                 <th class="px-5 py-3">Workshop</th>
@@ -471,34 +471,34 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
                                 <th class="px-5 py-3 text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#F0EBE1]">
-                            <tr v-for="item in enrollments.data" :key="item.id">
+                        <tbody class="divide-y divide-[#E2ECF4]">
+                            <tr v-for="item in enrollments.data" :key="item.id" class="transition hover:bg-[#F4F8FB]/60">
                                 <td class="px-5 py-3.5">
-                                    <p class="font-semibold text-[#1F2D2B]">{{ item.user_name }}</p>
-                                    <p class="text-xs text-[#6B7B76]">{{ item.user_email }}</p>
+                                    <p class="font-semibold text-[#1A3668]">{{ item.user_name }}</p>
+                                    <p class="text-xs text-[#64748B]">{{ item.user_email }}</p>
                                 </td>
-                                <td class="px-5 py-3.5 text-xs text-[#3B4C48]">{{ item.workshop_title }}</td>
+                                <td class="px-5 py-3.5 text-xs text-[#475569]">{{ item.workshop_title }}</td>
                                 <td class="px-5 py-3.5">
                                     <span
                                         class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
                                         :class="
                                             item.onboarding_stage === 1
-                                                ? 'bg-pink-100 text-pink-800'
+                                                ? 'bg-[#FDF2F7] text-[#E93578]'
                                                 : item.onboarding_stage === 2
                                                   ? 'bg-amber-100 text-amber-800'
-                                                  : 'bg-emerald-100 text-emerald-800'
+                                                  : 'bg-[#E6F7F7] text-[#0EA5A4]'
                                         "
                                     >
                                         Stage {{ item.onboarding_stage }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-3.5 text-xs font-medium text-[#2F6F65]">
+                                <td class="px-5 py-3.5 text-xs font-medium text-[#0EA5A4]">
                                     {{ item.group_name ?? 'Not assigned' }}
                                 </td>
                                 <td class="px-5 py-3.5 text-right">
                                     <button
                                         type="button"
-                                        class="rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3.5 py-1.5 text-xs font-semibold text-[#2F6F65] hover:bg-[#D5E7E2]"
+                                        class="rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3.5 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
                                         @click="reviewingEnrollment = item"
                                     >
                                         Inspect
