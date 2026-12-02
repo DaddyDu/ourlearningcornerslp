@@ -5,6 +5,7 @@ import { computed, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { store as checkoutStore, show as checkoutShow } from '@/routes/checkout';
 import type { PaymentMethodOption, PublicWorkshop } from '@/types/workshop';
+import termsPdf from '../../../assets/terms_and_condition/Our_Learning_Corner_Recorded_Seminars_Terms_and_Conditions.pdf';
 
 const props = defineProps<{
     workshop: PublicWorkshop | null;
@@ -27,6 +28,7 @@ const form = useForm({
     phone: '',
     password: '',
     password_confirmation: '',
+    terms_accepted: false,
 });
 
 watch(
@@ -34,6 +36,7 @@ watch(
     (workshop) => {
         if (workshop) {
             form.workshop_id = workshop.id;
+            form.terms_accepted = false;
             form.clearErrors();
         }
     },
@@ -212,6 +215,29 @@ function formatPeso(amount: number): string {
                             </label>
                         </div>
                         <InputError class="mt-1" :message="form.errors.payment_method" />
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="flex items-start gap-2.5 text-xs text-[#3B4C48]">
+                            <input
+                                v-model="form.terms_accepted"
+                                type="checkbox"
+                                required
+                                class="mt-0.5 accent-[#2F6F65]"
+                            />
+                            <span>
+                                I have read and agree to the
+                                <a
+                                    :href="termsPdf"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="font-semibold text-[#2F6F65] underline underline-offset-2 hover:text-[#24584F]"
+                                >
+                                    Terms and Conditions
+                                </a>.
+                            </span>
+                        </label>
+                        <InputError :message="form.errors.terms_accepted" />
                     </div>
 
                     <InputError :message="form.errors.workshop_id" />

@@ -40,6 +40,7 @@ class CheckoutRequest extends FormRequest
             ],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => [Rule::requiredIf($isGuest), 'nullable', 'string', 'confirmed', Password::defaults()],
+            'terms_accepted' => ['accepted'],
         ];
     }
 
