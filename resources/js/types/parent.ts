@@ -54,6 +54,8 @@ export interface LearningMaterialItem {
     is_locked: boolean;
     lock_reason: string | null;
     has_file: boolean;
+    is_video?: boolean;
+    stream_url?: string | null;
     download_url: string | null;
     external_url: string | null;
     is_saved: boolean;

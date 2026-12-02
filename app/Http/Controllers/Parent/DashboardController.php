@@ -145,6 +145,10 @@ class DashboardController extends Controller
                     ->get()
                     ->map(function (LearningMaterial $material) use ($enrollment, $enrollmentStateService, $savedMaterialIds, $now): array {
                         $unlocked = $enrollmentStateService->canAccessMaterial($enrollment, $material, $now);
+                        $extension = $material->file_path !== null
+                            ? strtolower(pathinfo($material->file_path, PATHINFO_EXTENSION))
+                            : '';
+                        $isVideo = in_array($extension, ['mp4', 'webm', 'mov', 'm4v', 'ogg', 'ogv'], true);
 
                         return [
                             'id' => $material->id,
@@ -156,6 +160,10 @@ class DashboardController extends Controller
                                 ? 'Recording access period has expired.'
                                 : null,
                             'has_file' => $material->file_path !== null,
+                            'is_video' => $isVideo,
+                            'stream_url' => $unlocked && $isVideo && $material->file_path !== null
+                                ? route('materials.download', ['material' => $material, 'inline' => 1])
+                                : null,
                             'download_url' => $unlocked && $material->file_path !== null
                                 ? route('materials.download', $material)
                                 : null,

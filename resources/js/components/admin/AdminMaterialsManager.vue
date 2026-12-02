@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { Bookmark, ExternalLink, FileText, MoreHorizontal, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
+import { Bookmark, ExternalLink, FileText, MoreHorizontal, Pencil, PlayCircle, Plus, Search, Trash2 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.vue';
 import InputError from '@/components/InputError.vue';
+import VideoPlayerDialog from '@/components/VideoPlayerDialog.vue';
 import {
     Dialog,
     DialogContent,
@@ -118,6 +119,16 @@ function submit(): void {
             createModalOpen.value = false;
         },
     });
+}
+
+const playingMaterial = ref<AdminMaterialItem | null>(null);
+
+function isVideoFile(filePath: string | null): boolean {
+    if (!filePath) {
+        return false;
+    }
+
+    return /\.(mp4|webm|mov|m4v|ogg|ogv)$/i.test(filePath);
 }
 
 const deleteForm = useForm({});
@@ -265,8 +276,17 @@ function submitEdit(): void {
                             <Bookmark class="h-3.5 w-3.5 text-[#D96B43]" />
                             {{ item.saved_count }}
                         </span>
+                        <button
+                            v-if="item.file_path && isVideoFile(item.file_path)"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#C9D8D3] bg-[#E7F1EE] px-3 py-1.5 text-xs font-semibold text-[#2F6F65] transition hover:bg-[#D5E7E2]"
+                            @click="playingMaterial = item"
+                        >
+                            <PlayCircle class="h-3.5 w-3.5" />
+                            <span>Play Video</span>
+                        </button>
                         <a
-                            v-if="item.file_path"
+                            v-else-if="item.file_path"
                             :href="downloadMaterial.url(item.id, { query: { inline: 1 } })"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -578,6 +598,14 @@ function submitEdit(): void {
             :processing="deleteForm.processing"
             @update:open="(open) => !open && (deletingMaterial = null)"
             @confirm="confirmDeleteMaterial"
+        />
+
+        <VideoPlayerDialog
+            :open="playingMaterial !== null"
+            :title="playingMaterial?.title ?? 'Video Player'"
+            :src="playingMaterial ? downloadMaterial.url(playingMaterial.id, { query: { inline: 1 } }) : null"
+            :download-url="playingMaterial ? downloadMaterial.url(playingMaterial.id) : null"
+            @update:open="(open) => !open && (playingMaterial = null)"
         />
     </div>
 </template>
