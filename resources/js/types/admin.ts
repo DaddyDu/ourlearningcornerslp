@@ -49,6 +49,13 @@ export interface AdminActivityLogItem {
     created_at: string | null;
 }
 
+export interface AdminDatabaseTableItem {
+    name: string;
+    label: string;
+    description: string;
+    rows: number;
+}
+
 export interface AdminFilters {
     search: string;
     stage: string;

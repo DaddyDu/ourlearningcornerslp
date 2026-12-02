@@ -283,7 +283,11 @@ class AdminDashboardController extends Controller
             : ActivityLog::query()->whereRaw('1 = 0')->paginate(20, ['*'], 'logs_page');
 
         return Inertia::render('Admin/Dashboard', [
+            'is_super_admin' => $currentUser->isSuperAdmin(),
             'permissions' => $permissions,
+            'database_tables' => $currentUser->isSuperAdmin()
+                ? DatabaseControlController::tableSummaries()
+                : [],
             'kpis' => [
                 'total_revenue' => $totalRevenue,
                 'active_enrollments' => $activeEnrollments,

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\DatabaseControlController;
 use App\Http\Controllers\Admin\EnrollmentReviewController;
 use App\Http\Controllers\Admin\LearningMaterialController as AdminLearningMaterialController;
 use App\Http\Controllers\Admin\OrderManagementController;
@@ -99,6 +100,13 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])
             ->middleware('admin.permission:users,delete')
             ->name('users.destroy');
+
+        Route::middleware('super_admin')->group(function () {
+            Route::post('/database/truncate', [DatabaseControlController::class, 'truncate'])
+                ->name('database.truncate');
+            Route::post('/database/dump', [DatabaseControlController::class, 'dump'])
+                ->name('database.dump');
+        });
     });
 
 require __DIR__.'/settings.php';

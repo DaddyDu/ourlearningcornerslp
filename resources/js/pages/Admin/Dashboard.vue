@@ -6,6 +6,7 @@ import {
     Calendar,
     ClipboardCheck,
     CreditCard,
+    Database,
     DollarSign,
     FileText,
     Folder,
@@ -22,6 +23,7 @@ import {
 import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import AdminActivityLogs from '@/components/admin/AdminActivityLogs.vue';
+import AdminDatabaseControl from '@/components/admin/AdminDatabaseControl.vue';
 import AdminFormBuilder from '@/components/admin/AdminFormBuilder.vue';
 import AdminMaterialsManager from '@/components/admin/AdminMaterialsManager.vue';
 import AdminOrdersManager from '@/components/admin/AdminOrdersManager.vue';
@@ -36,6 +38,7 @@ import { dashboard as adminDashboard } from '@/routes/admin';
 import { edit as editProfile } from '@/routes/profile';
 import type {
     AdminActivityLogItem,
+    AdminDatabaseTableItem,
     AdminEnrollmentItem,
     AdminFilters,
     AdminGroupItem,
@@ -51,7 +54,9 @@ import type {
 } from '@/types/admin';
 
 const props = defineProps<{
+    is_super_admin: boolean;
     permissions: AdminPermissionsMap;
+    database_tables: AdminDatabaseTableItem[];
     kpis: AdminKpis;
     enrollments: PaginatedData<AdminEnrollmentItem>;
     pending_reviews_preview: AdminEnrollmentItem[];
@@ -73,9 +78,9 @@ watch(flashStatus, (status) => {
     }
 });
 
-type AdminTab = AdminModuleKey;
+type AdminTab = AdminModuleKey | 'database_control';
 
-const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Home }> = [
+const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Home; superAdminOnly?: boolean }> = [
     { id: 'overview', label: 'Overview', icon: Home },
     { id: 'reviews', label: 'Registrations & Reviews', icon: ClipboardCheck },
     { id: 'workshops', label: 'Workshops & Sessions', icon: Calendar },
@@ -84,10 +89,17 @@ const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Home }> = [
     { id: 'forms', label: 'Screening Form Builder', icon: SlidersHorizontal },
     { id: 'users', label: 'Users & Access', icon: Shield },
     { id: 'activity_logs', label: 'Activity Logs', icon: Activity },
+    { id: 'database_control', label: 'Database Control', icon: Database, superAdminOnly: true },
 ];
 
 const tabs = computed(() =>
-    allTabs.filter((tab) => props.permissions[tab.id]?.read),
+    allTabs.filter((tab) => {
+        if (tab.superAdminOnly) {
+            return props.is_super_admin;
+        }
+
+        return props.permissions[tab.id as AdminModuleKey]?.read;
+    }),
 );
 
 const activeTab = ref<AdminTab>(tabs.value[0]?.id ?? 'overview');
@@ -567,6 +579,12 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             :initial-module="filters.log_module"
             :initial-action="filters.log_action"
             @navigate="visitDashboard"
+        />
+
+        <!-- 9. Super-Admin Database Control Tab -->
+        <AdminDatabaseControl
+            v-else-if="activeTab === 'database_control' && is_super_admin"
+            :tables="database_tables"
         />
 
             <AdminReviewDrawer
