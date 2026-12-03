@@ -111,7 +111,7 @@ const workshopForm = useForm({
     title: '',
     slug: '',
     subtitle: '',
-    category: 'Upcoming Cohorts',
+    category: 'Live Online Parent Workshop',
     description: '',
     price: 3500,
     currency: 'PHP',
@@ -233,7 +233,7 @@ const editWorkshopForm = useForm({
     title: '',
     slug: '',
     subtitle: '',
-    category: 'Upcoming Cohorts',
+    category: 'Live Online Parent Workshop',
     description: '',
     price: 0,
     currency: 'PHP',
@@ -940,9 +940,9 @@ function confirmDeleteMaterial(): void {
                             v-model="workshopForm.category"
                             class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         >
-                            <option value="Upcoming Cohorts">Upcoming Cohorts</option>
-                            <option value="Parent Coaching">Parent Coaching</option>
-                            <option value="Self-Paced / Replay">Self-Paced / Replay</option>
+                            <option value="Individual Recorded Seminars">Individual Recorded Seminars</option>
+                            <option value="Recorded Seminars Bundle">Recorded Seminars Bundle</option>
+                            <option value="Live Online Parent Workshop">Live Online Parent Workshop</option>
                         </select>
                         <InputError class="mt-1" :message="workshopForm.errors.category" />
                     </div>
@@ -1204,9 +1204,9 @@ function confirmDeleteMaterial(): void {
                             v-model="editWorkshopForm.category"
                             class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                         >
-                            <option value="Upcoming Cohorts">Upcoming Cohorts</option>
-                            <option value="Parent Coaching">Parent Coaching</option>
-                            <option value="Self-Paced / Replay">Self-Paced / Replay</option>
+                            <option value="Individual Recorded Seminars">Individual Recorded Seminars</option>
+                            <option value="Recorded Seminars Bundle">Recorded Seminars Bundle</option>
+                            <option value="Live Online Parent Workshop">Live Online Parent Workshop</option>
                         </select>
                         <InputError class="mt-1" :message="editWorkshopForm.errors.category" />
                     </div>

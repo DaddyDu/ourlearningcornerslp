@@ -28,7 +28,11 @@ class StressTestSeeder extends Seeder
 
         $admin = User::query()->where('role', UserRole::Admin)->first();
         $batchTag = Str::lower(Str::random(6));
-        $categories = ['Upcoming Cohorts', 'Parent Coaching', 'Self-Paced / Replay'];
+        $categories = [
+            'Individual Recorded Seminars',
+            'Recorded Seminars Bundle',
+            'Live Online Parent Workshop',
+        ];
 
         // Create 12 additional workshops with cohort groups and screening questions.
         for ($w = 1; $w <= 12; $w++) {

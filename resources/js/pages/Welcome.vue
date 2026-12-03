@@ -59,9 +59,9 @@ const selectedWorkshop = ref<PublicWorkshop | null>(null);
 
 const categories = [
     'All Programs',
-    'Upcoming Cohorts',
-    'Parent Coaching',
-    'Self-Paced / Replay',
+    'Individual Recorded Seminars',
+    'Recorded Seminars Bundle',
+    'Live Online Parent Workshop',
 ];
 
 const filteredWorkshops = computed(() => {
@@ -388,7 +388,7 @@ const steps = [
                 <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div>
                         <p class="text-xs font-semibold tracking-wider text-[#0EA5A4] uppercase">
-                            Programs &amp; Upcoming Cohorts
+                            Programs &amp; Workshops
                         </p>
                         <h2 class="mt-1 text-3xl font-bold tracking-tight text-[#1A3668]">
                             Workshop &amp; Course Catalog
