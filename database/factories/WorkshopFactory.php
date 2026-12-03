@@ -24,7 +24,7 @@ class WorkshopFactory extends Factory
             'title' => rtrim($title, '.'),
             'slug' => Str::slug($title).'-'.fake()->unique()->numerify('###'),
             'subtitle' => fake()->sentence(),
-            'category' => 'Upcoming Cohorts',
+            'category' => 'Live Online Parent Workshop',
             'description' => fake()->paragraph(),
             'price' => fake()->randomFloat(2, 1500, 4500),
             'currency' => 'PHP',
