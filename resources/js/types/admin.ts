@@ -149,6 +149,17 @@ export interface AdminQuestionItem {
     sort_order: number;
 }
 
+export interface AdminVariantItem {
+    id: number;
+    workshop_id: number;
+    name: string;
+    description: string | null;
+    price: number;
+    access_days: number;
+    is_active: boolean;
+    sort_order: number;
+}
+
 export interface AdminWorkshopItem {
     id: number;
     title: string;
@@ -161,6 +172,7 @@ export interface AdminWorkshopItem {
     recording_access_days: number;
     is_featured: boolean;
     is_active: boolean;
+    variants: AdminVariantItem[];
     groups: AdminGroupItem[];
     sessions: AdminSessionItem[];
     screening_questions: AdminQuestionItem[];

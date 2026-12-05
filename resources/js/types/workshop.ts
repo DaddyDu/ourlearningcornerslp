@@ -4,6 +4,14 @@ export interface PublicWorkshopGroup {
     remaining_slots: number;
 }
 
+export interface PublicWorkshopVariant {
+    id: number;
+    name: string;
+    description: string | null;
+    price: number;
+    access_days: number;
+}
+
 export interface PublicWorkshop {
     id: number;
     title: string;
@@ -17,6 +25,9 @@ export interface PublicWorkshop {
     is_featured?: boolean;
     remaining_slots: number | null;
     next_session_label?: string;
+    session_lines?: string[];
+    session_time_label?: string | null;
+    variants?: PublicWorkshopVariant[];
     groups?: PublicWorkshopGroup[];
 }
 

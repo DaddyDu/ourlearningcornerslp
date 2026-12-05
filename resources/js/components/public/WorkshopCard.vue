@@ -63,7 +63,9 @@ function formatPeso(amount: number): string {
 
         <div class="mt-6 flex items-center justify-between gap-3 border-t border-[#E2ECF4] pt-5">
             <div>
-                <p class="text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">Program Fee</p>
+                <p class="text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">
+                    {{ (workshop.variants?.length ?? 0) > 1 ? 'Starting At' : 'Program Fee' }}
+                </p>
                 <p class="text-2xl font-extrabold tracking-tight text-[#1A3668]">
                     {{ formatPeso(workshop.price) }}
                 </p>

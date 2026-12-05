@@ -7,13 +7,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreWorkshopGroupRequest;
 use App\Http\Requests\Admin\StoreWorkshopRequest;
 use App\Http\Requests\Admin\StoreWorkshopSessionRequest;
+use App\Http\Requests\Admin\StoreWorkshopVariantRequest;
 use App\Http\Requests\Admin\UpdateWorkshopGroupRequest;
 use App\Http\Requests\Admin\UpdateWorkshopRequest;
 use App\Http\Requests\Admin\UpdateWorkshopSessionRequest;
+use App\Http\Requests\Admin\UpdateWorkshopVariantRequest;
 use App\Models\Enrollment;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
 use App\Models\WorkshopSession;
+use App\Models\WorkshopVariant;
 use App\Notifications\RecordingPublishedNotification;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
@@ -90,6 +93,49 @@ class WorkshopManagementController extends Controller
         $session->delete();
 
         return back()->with('status', 'Session removed.');
+    }
+
+    public function storeVariant(StoreWorkshopVariantRequest $request): RedirectResponse
+    {
+        $variant = WorkshopVariant::query()->create($request->validated());
+        $this->syncWorkshopBasePrice($variant->workshop);
+
+        ActivityLogger::log('workshops', 'created', "Added pricing variant {$variant->name}", $variant);
+
+        return back()->with('status', 'Pricing variant added.');
+    }
+
+    public function updateVariant(UpdateWorkshopVariantRequest $request, WorkshopVariant $variant): RedirectResponse
+    {
+        $variant->update($request->validated());
+        $this->syncWorkshopBasePrice($variant->workshop);
+
+        ActivityLogger::log('workshops', 'updated', "Updated pricing variant {$variant->name}", $variant);
+
+        return back()->with('status', 'Pricing variant updated.');
+    }
+
+    public function destroyVariant(WorkshopVariant $variant): RedirectResponse
+    {
+        $name = $variant->name;
+        $workshop = $variant->workshop;
+        ActivityLogger::log('workshops', 'deleted', "Removed pricing variant {$name}", $variant);
+        $variant->delete();
+
+        if ($workshop !== null) {
+            $this->syncWorkshopBasePrice($workshop);
+        }
+
+        return back()->with('status', 'Pricing variant removed.');
+    }
+
+    private function syncWorkshopBasePrice(Workshop $workshop): void
+    {
+        $lowestPrice = $workshop->variants()->active()->min('price');
+
+        if ($lowestPrice !== null) {
+            $workshop->update(['price' => $lowestPrice]);
+        }
     }
 
     private function notifyRecordingPublished(WorkshopSession $session): void

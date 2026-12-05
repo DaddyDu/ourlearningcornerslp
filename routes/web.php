@@ -66,6 +66,15 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/sessions/{session}', [WorkshopManagementController::class, 'destroySession'])
             ->middleware('admin.permission:workshops,delete')
             ->name('sessions.destroy');
+        Route::post('/variants', [WorkshopManagementController::class, 'storeVariant'])
+            ->middleware('admin.permission:workshops,write')
+            ->name('variants.store');
+        Route::put('/variants/{variant}', [WorkshopManagementController::class, 'updateVariant'])
+            ->middleware('admin.permission:workshops,update')
+            ->name('variants.update');
+        Route::delete('/variants/{variant}', [WorkshopManagementController::class, 'destroyVariant'])
+            ->middleware('admin.permission:workshops,delete')
+            ->name('variants.destroy');
 
         Route::post('/materials', [AdminLearningMaterialController::class, 'store'])
             ->middleware('admin.permission:materials,write')

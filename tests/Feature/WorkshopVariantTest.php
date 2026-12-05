@@ -1,0 +1,122 @@
+<?php
+
+use App\Models\Order;
+use App\Models\User;
+use App\Models\Workshop;
+use App\Models\WorkshopVariant;
+use Illuminate\Support\Facades\Notification;
+
+test('admin can create, update, and delete multiple workshop pricing variants', function () {
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create(['price' => 3500]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.variants.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => '2 Weeks Access',
+            'description' => 'Access for 2 weeks.',
+            'price' => 1100,
+            'access_days' => 14,
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post(route('admin.variants.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => '1 Month Access',
+            'description' => 'Access for 1 month.',
+            'price' => 1500,
+            'access_days' => 30,
+            'is_active' => true,
+            'sort_order' => 2,
+        ])
+        ->assertRedirect();
+
+    expect($workshop->variants()->count())->toBe(2)
+        ->and((float) $workshop->fresh()->price)->toBe(1100.0);
+
+    $variant = WorkshopVariant::query()->where('name', '2 Weeks Access')->firstOrFail();
+
+    $this->actingAs($admin)
+        ->put(route('admin.variants.update', $variant), [
+            'name' => '3 Weeks Access',
+            'description' => 'Updated description.',
+            'price' => 1250,
+            'access_days' => 21,
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    expect($variant->fresh()->name)->toBe('3 Weeks Access')
+        ->and((float) $workshop->fresh()->price)->toBe(1250.0);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.variants.destroy', $variant))
+        ->assertRedirect();
+
+    expect($workshop->variants()->count())->toBe(1)
+        ->and((float) $workshop->fresh()->price)->toBe(1500.0);
+});
+
+test('checkout uses selected workshop variant price and stores child details', function () {
+    Notification::fake();
+
+    $workshop = Workshop::factory()->create(['price' => 3500]);
+    $variant = WorkshopVariant::query()->create([
+        'workshop_id' => $workshop->id,
+        'name' => '6 Months Access',
+        'description' => 'Access for 6 months.',
+        'price' => 3000,
+        'access_days' => 180,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $this->post(route('checkout.store'), [
+        'workshop_id' => $workshop->id,
+        'workshop_variant_id' => $variant->id,
+        'payment_method' => 'gcash',
+        'name' => 'Juan Dela Cruz',
+        'email' => 'juan@example.com',
+        'child_name' => 'Juan Jr.',
+        'child_age' => '4 years old',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ])->assertRedirect();
+
+    $order = Order::query()->where('workshop_variant_id', $variant->id)->first();
+
+    expect($order)->not->toBeNull()
+        ->and((float) $order->amount)->toBe(3000.0)
+        ->and($order->child_name)->toBe('Juan Jr.')
+        ->and($order->child_age)->toBe('4 years old');
+});
+
+test('checkout rejects variant from another workshop', function () {
+    $workshopA = Workshop::factory()->create();
+    $workshopB = Workshop::factory()->create();
+
+    $variantB = WorkshopVariant::query()->create([
+        'workshop_id' => $workshopB->id,
+        'name' => 'Other Workshop Variant',
+        'price' => 999,
+        'access_days' => 30,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $this->post(route('checkout.store'), [
+        'workshop_id' => $workshopA->id,
+        'workshop_variant_id' => $variantB->id,
+        'payment_method' => 'gcash',
+        'name' => 'Maria Santos',
+        'email' => 'maria@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ])->assertSessionHasErrors('workshop_variant_id');
+});

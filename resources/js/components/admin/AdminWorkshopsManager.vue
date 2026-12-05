@@ -11,6 +11,7 @@ import {
     PlayCircle,
     Plus,
     Search,
+    Tag,
     Trash2,
     Users,
     Video,
@@ -38,6 +39,7 @@ import {
 import { store as storeGroup, update as updateGroup } from '@/routes/admin/groups';
 import { destroy as destroyMaterial, store as storeMaterial, update as updateMaterial } from '@/routes/admin/materials';
 import { destroy as destroySession, store as storeSession, update as updateSession } from '@/routes/admin/sessions';
+import { destroy as destroyVariant, store as storeVariant, update as updateVariant } from '@/routes/admin/variants';
 import { store as storeWorkshop, update as updateWorkshop } from '@/routes/admin/workshops';
 import { download as downloadMaterial } from '@/routes/materials';
 import type {
@@ -47,6 +49,7 @@ import type {
     AdminModulePermissions,
     AdminSessionItem,
     AdminSessionOverview,
+    AdminVariantItem,
     AdminWorkshopItem,
 } from '@/types/admin';
 
@@ -296,6 +299,92 @@ function submitEditGroup(): void {
     });
 }
 
+const createVariantOpen = ref(false);
+const variantForm = useForm({
+    workshop_id: props.workshops[0]?.id ?? 0,
+    name: '',
+    description: '',
+    price: 1500,
+    access_days: 30,
+    is_active: true,
+    sort_order: 1,
+});
+
+function openCreateVariant(): void {
+    if (!activeWorkshop.value) {
+        return;
+    }
+
+    variantForm.workshop_id = activeWorkshop.value.id;
+    variantForm.name = '';
+    variantForm.description = '';
+    variantForm.price = 1500;
+    variantForm.access_days = 30;
+    variantForm.is_active = true;
+    variantForm.sort_order = activeWorkshop.value.variants.length + 1;
+    variantForm.clearErrors();
+    createVariantOpen.value = true;
+}
+
+function submitVariant(): void {
+    variantForm.post(storeVariant.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            createVariantOpen.value = false;
+        },
+    });
+}
+
+const editingVariant = ref<AdminVariantItem | null>(null);
+const editVariantForm = useForm({
+    name: '',
+    description: '',
+    price: 1500,
+    access_days: 30,
+    is_active: true,
+    sort_order: 1,
+});
+
+function openEditVariant(variant: AdminVariantItem): void {
+    editingVariant.value = variant;
+    editVariantForm.name = variant.name;
+    editVariantForm.description = variant.description ?? '';
+    editVariantForm.price = variant.price;
+    editVariantForm.access_days = variant.access_days;
+    editVariantForm.is_active = variant.is_active;
+    editVariantForm.sort_order = variant.sort_order;
+    editVariantForm.clearErrors();
+}
+
+function submitEditVariant(): void {
+    if (!editingVariant.value) {
+        return;
+    }
+
+    editVariantForm.put(updateVariant.url(editingVariant.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingVariant.value = null;
+        },
+    });
+}
+
+const deleteVariantForm = useForm({});
+const deletingVariant = ref<AdminVariantItem | null>(null);
+
+function confirmDeleteVariant(): void {
+    if (!deletingVariant.value) {
+        return;
+    }
+
+    deleteVariantForm.delete(destroyVariant.url(deletingVariant.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            deletingVariant.value = null;
+        },
+    });
+}
+
 const editingSession = ref<AdminSessionItem | null>(null);
 const editSessionForm = useForm({
     workshop_group_id: '' as number | '',
@@ -538,53 +627,118 @@ function confirmDeleteMaterial(): void {
             </div>
         </div>
 
-        <!-- Cohorts & Sessions Lists -->
+        <!-- Cohorts, Variants & Sessions Lists -->
         <div v-if="activeWorkshop" class="grid gap-6 lg:grid-cols-12">
-            <!-- Cohort Groups -->
-            <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs lg:col-span-4">
-                <div class="flex items-center justify-between gap-2 pb-4">
-                    <div class="flex items-center gap-2">
-                        <FolderPlus class="h-4 w-4 text-[#0EA5A4]" />
-                        <h3 class="text-sm font-bold text-[#1A3668]">Cohort Groups</h3>
-                    </div>
-                    <button
-                        v-if="permissions?.write !== false"
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
-                        @click="openCreateGroup"
-                    >
-                        <Plus class="h-3.5 w-3.5" />
-                        <span>Add</span>
-                    </button>
-                </div>
-
-                <div v-if="activeWorkshop.groups.length > 0" class="divide-y divide-[#E2ECF4] border-t border-[#E2ECF4]">
-                    <div
-                        v-for="group in activeWorkshop.groups"
-                        :key="group.id"
-                        class="flex items-center justify-between gap-3 py-3 text-xs"
-                    >
-                        <div class="min-w-0">
-                            <p class="truncate font-semibold text-[#1A3668]">{{ group.name }}</p>
-                            <p class="text-[#475569]">
-                                {{ group.enrollments_count }} / {{ group.capacity }} enrolled
-                            </p>
+            <!-- Left Column: Pricing Variants + Cohort Groups -->
+            <div class="space-y-6 lg:col-span-4">
+                <!-- Pricing Variants -->
+                <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
+                    <div class="flex items-center justify-between gap-2 pb-4">
+                        <div class="flex items-center gap-2">
+                            <Tag class="h-4 w-4 text-[#E93578]" />
+                            <h3 class="text-sm font-bold text-[#1A3668]">Pricing Variants</h3>
                         </div>
                         <button
-                            v-if="permissions?.update !== false"
+                            v-if="permissions?.write !== false"
                             type="button"
-                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
-                            title="Edit group"
-                            aria-label="Edit group"
-                            @click="openEditGroup(group)"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#FDF2F7] px-3 py-1 text-xs font-semibold text-[#E93578] transition hover:bg-[#E93578] hover:text-white"
+                            @click="openCreateVariant"
                         >
-                            <Pencil class="h-3.5 w-3.5" />
+                            <Plus class="h-3.5 w-3.5" />
+                            <span>Add</span>
                         </button>
                     </div>
+
+                    <div v-if="activeWorkshop.variants.length > 0" class="divide-y divide-[#E2ECF4] border-t border-[#E2ECF4]">
+                        <div
+                            v-for="variant in activeWorkshop.variants"
+                            :key="variant.id"
+                            class="flex items-center justify-between gap-3 py-3 text-xs"
+                        >
+                            <div class="min-w-0">
+                                <p class="truncate font-semibold text-[#1A3668]">
+                                    {{ variant.name }}
+                                    <span v-if="!variant.is_active" class="ml-1 text-[10px] text-amber-700">(Inactive)</span>
+                                </p>
+                                <p class="text-[#475569]">
+                                    ₱{{ variant.price.toLocaleString() }} · {{ variant.access_days }} days access
+                                </p>
+                            </div>
+                            <DropdownMenu v-if="permissions?.update !== false || permissions?.delete !== false">
+                                <DropdownMenuTrigger as-child>
+                                    <button
+                                        type="button"
+                                        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
+                                        aria-label="Variant actions"
+                                    >
+                                        <MoreHorizontal class="h-4 w-4" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" class="w-36">
+                                    <DropdownMenuItem v-if="permissions?.update !== false" @click="openEditVariant(variant)">
+                                        <Pencil class="mr-2 h-3.5 w-3.5" />
+                                        Edit Variant
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator v-if="permissions?.update !== false && permissions?.delete !== false" />
+                                    <DropdownMenuItem v-if="permissions?.delete !== false" class="text-red-600 focus:text-red-600" @click="deletingVariant = variant">
+                                        <Trash2 class="mr-2 h-3.5 w-3.5" />
+                                        Delete
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </div>
+                    <p v-else class="border-t border-[#E2ECF4] pt-4 text-xs text-[#64748B]">
+                        No variants yet. Add access durations or pricing tiers (e.g. 2 Weeks, 1 Month, 6 Months).
+                    </p>
                 </div>
-                <p v-else class="border-t border-[#E2ECF4] pt-4 text-xs text-[#64748B]">
-                    No cohort groups created yet.
-                </p>
+
+                <!-- Cohort Groups -->
+                <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
+                    <div class="flex items-center justify-between gap-2 pb-4">
+                        <div class="flex items-center gap-2">
+                            <FolderPlus class="h-4 w-4 text-[#0EA5A4]" />
+                            <h3 class="text-sm font-bold text-[#1A3668]">Cohort Groups</h3>
+                        </div>
+                        <button
+                            v-if="permissions?.write !== false"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
+                            @click="openCreateGroup"
+                        >
+                            <Plus class="h-3.5 w-3.5" />
+                            <span>Add</span>
+                        </button>
+                    </div>
+
+                    <div v-if="activeWorkshop.groups.length > 0" class="divide-y divide-[#E2ECF4] border-t border-[#E2ECF4]">
+                        <div
+                            v-for="group in activeWorkshop.groups"
+                            :key="group.id"
+                            class="flex items-center justify-between gap-3 py-3 text-xs"
+                        >
+                            <div class="min-w-0">
+                                <p class="truncate font-semibold text-[#1A3668]">{{ group.name }}</p>
+                                <p class="text-[#475569]">
+                                    {{ group.enrollments_count }} / {{ group.capacity }} enrolled
+                                </p>
+                            </div>
+                            <button
+                                v-if="permissions?.update !== false"
+                                type="button"
+                                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
+                                title="Edit group"
+                                aria-label="Edit group"
+                                @click="openEditGroup(group)"
+                            >
+                                <Pencil class="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                    <p v-else class="border-t border-[#E2ECF4] pt-4 text-xs text-[#64748B]">
+                        No cohort groups created yet.
+                    </p>
+                </div>
             </div>
 
             <!-- Live Sessions -->
@@ -1721,6 +1875,207 @@ function confirmDeleteMaterial(): void {
             :src="playingMaterial ? downloadMaterial.url(playingMaterial.id, { query: { inline: 1 } }) : null"
             :download-url="playingMaterial ? downloadMaterial.url(playingMaterial.id) : null"
             @update:open="(open) => !open && (playingMaterial = null)"
+        />
+
+        <!-- Create Variant Dialog -->
+        <Dialog :open="createVariantOpen" @update:open="createVariantOpen = $event">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1A3668]">Add Pricing Variant</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        {{ activeWorkshop?.title }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitVariant">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Variant Name</label>
+                        <input
+                            v-model="variantForm.name"
+                            type="text"
+                            required
+                            placeholder="e.g., 2 Weeks Access"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="variantForm.errors.name" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Price (PHP)</label>
+                            <input
+                                v-model.number="variantForm.price"
+                                type="number"
+                                min="0"
+                                step="1"
+                                required
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="variantForm.errors.price" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Access Duration (Days)</label>
+                            <input
+                                v-model.number="variantForm.access_days"
+                                type="number"
+                                min="1"
+                                max="3650"
+                                required
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="variantForm.errors.access_days" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Short Description (Optional)</label>
+                        <input
+                            v-model="variantForm.description"
+                            type="text"
+                            placeholder="e.g., Access to workshop recordings for 2 weeks after the workshop."
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="variantForm.errors.description" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Sort Order</label>
+                            <input
+                                v-model.number="variantForm.sort_order"
+                                type="number"
+                                min="0"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                        </div>
+                        <label class="inline-flex items-center gap-2 pt-5 text-xs font-medium text-[#1A3668]">
+                            <input v-model="variantForm.is_active" type="checkbox" class="accent-[#0EA5A4]" />
+                            <span>Active</span>
+                        </label>
+                    </div>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                            @click="createVariantOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="variantForm.processing"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
+                        >
+                            {{ variantForm.processing ? 'Adding...' : 'Add Variant' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Variant Dialog -->
+        <Dialog :open="editingVariant !== null" @update:open="(open) => !open && (editingVariant = null)">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1A3668]">Edit Pricing Variant</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        Update variant pricing, access days, or description.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitEditVariant">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Variant Name</label>
+                        <input
+                            v-model="editVariantForm.name"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="editVariantForm.errors.name" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Price (PHP)</label>
+                            <input
+                                v-model.number="editVariantForm.price"
+                                type="number"
+                                min="0"
+                                step="1"
+                                required
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="editVariantForm.errors.price" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Access Duration (Days)</label>
+                            <input
+                                v-model.number="editVariantForm.access_days"
+                                type="number"
+                                min="1"
+                                max="3650"
+                                required
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="editVariantForm.errors.access_days" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Short Description (Optional)</label>
+                        <input
+                            v-model="editVariantForm.description"
+                            type="text"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="editVariantForm.errors.description" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Sort Order</label>
+                            <input
+                                v-model.number="editVariantForm.sort_order"
+                                type="number"
+                                min="0"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                        </div>
+                        <label class="inline-flex items-center gap-2 pt-5 text-xs font-medium text-[#1A3668]">
+                            <input v-model="editVariantForm.is_active" type="checkbox" class="accent-[#0EA5A4]" />
+                            <span>Active</span>
+                        </label>
+                    </div>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                            @click="editingVariant = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editVariantForm.processing"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
+                        >
+                            {{ editVariantForm.processing ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <ConfirmDeleteDialog
+            :open="deletingVariant !== null"
+            title="Delete Pricing Variant"
+            :description="`Are you sure you want to delete &quot;${deletingVariant?.name ?? ''}&quot;?`"
+            :processing="deleteVariantForm.processing"
+            @update:open="(open) => !open && (deletingVariant = null)"
+            @confirm="confirmDeleteVariant"
         />
     </div>
 </template>
