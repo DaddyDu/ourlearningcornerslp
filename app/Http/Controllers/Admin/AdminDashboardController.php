@@ -251,6 +251,32 @@ class AdminDashboardController extends Controller
                 ])
             : User::query()->whereRaw('1 = 0')->paginate(15, ['*'], 'users_page');
 
+        $parentSearch = $request->string('parent_search')->trim()->toString();
+
+        $parentAccounts = $currentUser->hasAdminPermission('parent_access', 'read')
+            ? User::query()
+                ->parents()
+                ->withCount('enrollments')
+                ->when($parentSearch !== '', function ($query) use ($parentSearch): void {
+                    $query->where(function ($sub) use ($parentSearch): void {
+                        $sub->where('name', 'like', "%{$parentSearch}%")
+                            ->orWhere('email', 'like', "%{$parentSearch}%")
+                            ->orWhere('phone', 'like', "%{$parentSearch}%");
+                    });
+                })
+                ->latest('id')
+                ->paginate(15, ['*'], 'parents_page')
+                ->withQueryString()
+                ->through(fn (User $user): array => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'enrollments_count' => $user->enrollments_count,
+                    'created_at' => $user->created_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+                ])
+            : User::query()->whereRaw('1 = 0')->paginate(15, ['*'], 'parents_page');
+
         $logSearch = $request->string('log_search')->trim()->toString();
         $logModuleFilter = $request->string('log_module', 'all')->toString();
         $logActionFilter = $request->string('log_action', 'all')->toString();
@@ -305,6 +331,7 @@ class AdminDashboardController extends Controller
             'pending_reviews_preview' => $pendingReviewsPreview,
             'materials' => $materials,
             'orders' => $orders,
+            'parent_accounts' => $parentAccounts,
             'users' => $users,
             'activity_logs' => $activityLogs,
             'session_overview' => [
@@ -322,6 +349,7 @@ class AdminDashboardController extends Controller
                 'order_status' => $orderStatusFilter,
                 'user_search' => $userSearch,
                 'user_role' => $userRoleFilter,
+                'parent_search' => $parentSearch,
                 'log_search' => $logSearch,
                 'log_module' => $logModuleFilter,
                 'log_action' => $logActionFilter,

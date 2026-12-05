@@ -120,3 +120,38 @@ test('checkout rejects variant from another workshop', function () {
         'terms_accepted' => true,
     ])->assertSessionHasErrors('workshop_variant_id');
 });
+
+test('admin can copy pricing variants from another workshop', function () {
+    $admin = User::factory()->admin()->create();
+    $sourceWorkshop = Workshop::factory()->create(['price' => 1100]);
+    $targetWorkshop = Workshop::factory()->create(['price' => 3500]);
+
+    WorkshopVariant::query()->create([
+        'workshop_id' => $sourceWorkshop->id,
+        'name' => '2 Weeks Access',
+        'description' => 'Two weeks replay.',
+        'price' => 1100,
+        'access_days' => 14,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+    WorkshopVariant::query()->create([
+        'workshop_id' => $sourceWorkshop->id,
+        'name' => '1 Month Access',
+        'description' => 'One month replay.',
+        'price' => 1500,
+        'access_days' => 30,
+        'is_active' => true,
+        'sort_order' => 2,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.workshops.copy-variants', $targetWorkshop), [
+            'source_workshop_id' => $sourceWorkshop->id,
+            'replace_existing' => false,
+        ])
+        ->assertRedirect();
+
+    expect($targetWorkshop->variants()->count())->toBe(2)
+        ->and((float) $targetWorkshop->fresh()->price)->toBe(1100.0);
+});

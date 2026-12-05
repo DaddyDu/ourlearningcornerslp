@@ -22,11 +22,10 @@ defineOptions({
     <h1 class="sr-only">Appearance settings</h1>
 
     <div class="space-y-6">
-        <Heading
-            variant="small"
-            title="Appearance settings"
-            description="Update the appearance settings for your account"
-        />
+        <div>
+            <h2 class="text-lg font-bold text-[#1A3668]">Appearance settings</h2>
+            <p class="text-xs text-[#475569]">Update the appearance settings for your account.</p>
+        </div>
         <AppearanceTabs />
     </div>
 </template>

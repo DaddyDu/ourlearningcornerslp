@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import {
     CalendarPlus,
+    Copy,
     ExternalLink,
     FileText,
     FolderOpen,
@@ -40,7 +41,7 @@ import { store as storeGroup, update as updateGroup } from '@/routes/admin/group
 import { destroy as destroyMaterial, store as storeMaterial, update as updateMaterial } from '@/routes/admin/materials';
 import { destroy as destroySession, store as storeSession, update as updateSession } from '@/routes/admin/sessions';
 import { destroy as destroyVariant, store as storeVariant, update as updateVariant } from '@/routes/admin/variants';
-import { store as storeWorkshop, update as updateWorkshop } from '@/routes/admin/workshops';
+import { copyVariants, store as storeWorkshop, update as updateWorkshop } from '@/routes/admin/workshops';
 import { download as downloadMaterial } from '@/routes/materials';
 import type {
     AdminEnrollmentItem,
@@ -157,7 +158,45 @@ watch(selectedWorkshopId, () => {
     }
 });
 
+function generateRandomSlugSuffix(length = 5): string {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+
+    return result;
+}
+
+function slugifyTitle(title: string): string {
+    return title
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+}
+
+const slugSuffix = ref(generateRandomSlugSuffix());
+const slugManuallyEdited = ref(false);
+
+watch(
+    () => workshopForm.title,
+    (newTitle) => {
+        if (slugManuallyEdited.value) {
+            return;
+        }
+
+        const base = slugifyTitle(newTitle);
+        workshopForm.slug = base ? `${base}-${slugSuffix.value}` : '';
+    },
+);
+
 function openCreateWorkshop(): void {
+    slugSuffix.value = generateRandomSlugSuffix();
+    slugManuallyEdited.value = false;
+    workshopForm.reset();
     workshopForm.clearErrors();
     createWorkshopOpen.value = true;
 }
@@ -381,6 +420,40 @@ function confirmDeleteVariant(): void {
         preserveScroll: true,
         onSuccess: () => {
             deletingVariant.value = null;
+        },
+    });
+}
+
+const copyVariantsOpen = ref(false);
+const copyVariantsForm = useForm({
+    source_workshop_id: '' as number | '',
+    replace_existing: false,
+});
+
+const otherWorkshopsWithVariants = computed(() =>
+    props.workshops.filter((w) => w.id !== activeWorkshop.value?.id && w.variants.length > 0),
+);
+
+const selectedCopySourceWorkshop = computed(() =>
+    otherWorkshopsWithVariants.value.find((w) => w.id === copyVariantsForm.source_workshop_id) ?? null,
+);
+
+function openCopyVariants(): void {
+    copyVariantsForm.source_workshop_id = otherWorkshopsWithVariants.value[0]?.id ?? '';
+    copyVariantsForm.replace_existing = false;
+    copyVariantsForm.clearErrors();
+    copyVariantsOpen.value = true;
+}
+
+function submitCopyVariants(): void {
+    if (!activeWorkshop.value) {
+        return;
+    }
+
+    copyVariantsForm.post(copyVariants.url(activeWorkshop.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            copyVariantsOpen.value = false;
         },
     });
 }
@@ -638,15 +711,26 @@ function confirmDeleteMaterial(): void {
                             <Tag class="h-4 w-4 text-[#E93578]" />
                             <h3 class="text-sm font-bold text-[#1A3668]">Pricing Variants</h3>
                         </div>
-                        <button
-                            v-if="permissions?.write !== false"
-                            type="button"
-                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#FDF2F7] px-3 py-1 text-xs font-semibold text-[#E93578] transition hover:bg-[#E93578] hover:text-white"
-                            @click="openCreateVariant"
-                        >
-                            <Plus class="h-3.5 w-3.5" />
-                            <span>Add</span>
-                        </button>
+                        <div v-if="permissions?.write !== false" class="flex items-center gap-1.5">
+                            <button
+                                v-if="otherWorkshopsWithVariants.length > 0"
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                                title="Copy pricing variants from another workshop"
+                                @click="openCopyVariants"
+                            >
+                                <Copy class="h-3.5 w-3.5" />
+                                <span>Copy</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#FDF2F7] px-3 py-1 text-xs font-semibold text-[#E93578] transition hover:bg-[#E93578] hover:text-white"
+                                @click="openCreateVariant"
+                            >
+                                <Plus class="h-3.5 w-3.5" />
+                                <span>Add</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div v-if="activeWorkshop.variants.length > 0" class="divide-y divide-[#E2ECF4] border-t border-[#E2ECF4]">
@@ -1083,8 +1167,9 @@ function confirmDeleteMaterial(): void {
                             v-model="workshopForm.slug"
                             type="text"
                             required
-                            placeholder="early-language-cohort"
+                            placeholder="early-language-cohort-a1b2c"
                             class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            @input="slugManuallyEdited = true"
                         />
                         <InputError class="mt-1" :message="workshopForm.errors.slug" />
                     </div>
@@ -2077,5 +2162,78 @@ function confirmDeleteMaterial(): void {
             @update:open="(open) => !open && (deletingVariant = null)"
             @confirm="confirmDeleteVariant"
         />
+
+        <!-- Copy Variants From Another Workshop Dialog -->
+        <Dialog :open="copyVariantsOpen" @update:open="copyVariantsOpen = $event">
+            <DialogContent class="border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1A3668]">Copy Pricing Variants</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        Copy pricing variants into <strong class="text-[#1A3668]">{{ activeWorkshop?.title }}</strong> from another workshop.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitCopyVariants">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Source Workshop</label>
+                        <select
+                            v-model="copyVariantsForm.source_workshop_id"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        >
+                            <option value="" disabled>Select a workshop...</option>
+                            <option
+                                v-for="w in otherWorkshopsWithVariants"
+                                :key="w.id"
+                                :value="w.id"
+                            >
+                                {{ w.title }} ({{ w.variants.length }} {{ w.variants.length === 1 ? 'variant' : 'variants' }})
+                            </option>
+                        </select>
+                        <InputError class="mt-1" :message="copyVariantsForm.errors.source_workshop_id" />
+                    </div>
+
+                    <div
+                        v-if="selectedCopySourceWorkshop"
+                        class="space-y-2 rounded-2xl border border-[#DCE7F0] bg-white p-3.5 text-xs"
+                    >
+                        <p class="font-semibold text-[#1A3668]">Variants to copy:</p>
+                        <div class="divide-y divide-[#E2ECF4]">
+                            <div
+                                v-for="v in selectedCopySourceWorkshop.variants"
+                                :key="v.id"
+                                class="flex items-center justify-between py-1.5"
+                            >
+                                <span class="font-medium text-[#1A3668]">{{ v.name }}</span>
+                                <span class="text-[#475569]">₱{{ v.price.toLocaleString() }} · {{ v.access_days }}d</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="copyVariantsForm.replace_existing" type="checkbox" class="accent-[#0EA5A4]" />
+                        <span>Replace existing pricing variants on this workshop</span>
+                    </label>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                            @click="copyVariantsOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="copyVariantsForm.processing || !copyVariantsForm.source_workshop_id"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
+                        >
+                            <Copy class="h-3.5 w-3.5" />
+                            <span>{{ copyVariantsForm.processing ? 'Copying...' : 'Copy Variants' }}</span>
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

@@ -113,7 +113,7 @@ function executeDump(): void {
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5">
                         <ShieldAlert class="h-3.5 w-3.5 text-[#E93578]" />
-                        Protected system tables (<code>users</code>, <code>sessions</code>, <code>migrations</code>) are excluded to prevent lockouts.
+                        Admin &amp; co-admin accounts, <code>sessions</code>, and <code>migrations</code> are always protected to prevent lockouts.
                     </span>
 
                     <button

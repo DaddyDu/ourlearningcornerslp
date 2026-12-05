@@ -15,6 +15,7 @@ export type AdminModuleKey =
     | 'materials'
     | 'orders'
     | 'forms'
+    | 'parent_access'
     | 'users'
     | 'activity_logs';
 
@@ -26,6 +27,15 @@ export interface AdminModulePermissions {
 }
 
 export type AdminPermissionsMap = Record<AdminModuleKey, AdminModulePermissions>;
+
+export interface AdminParentAccessItem {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+    enrollments_count: number;
+    created_at: string | null;
+}
 
 export interface AdminUserItem {
     id: number;
@@ -66,6 +76,7 @@ export interface AdminFilters {
     order_status: string;
     user_search: string;
     user_role: string;
+    parent_search: string;
     log_search: string;
     log_module: string;
     log_action: string;

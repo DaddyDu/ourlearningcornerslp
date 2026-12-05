@@ -11,6 +11,7 @@ import {
     FileText,
     Folder,
     Home,
+    KeyRound,
     Layers,
     Search,
     Shield,
@@ -28,6 +29,7 @@ import AdminFormBuilder from '@/components/admin/AdminFormBuilder.vue';
 import AdminMaterialsManager from '@/components/admin/AdminMaterialsManager.vue';
 import AdminOrdersManager from '@/components/admin/AdminOrdersManager.vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
+import AdminParentAccess from '@/components/admin/AdminParentAccess.vue';
 import AdminReviewDrawer from '@/components/admin/AdminReviewDrawer.vue';
 import AdminUsersManager from '@/components/admin/AdminUsersManager.vue';
 import AdminWorkshopsManager from '@/components/admin/AdminWorkshopsManager.vue';
@@ -46,6 +48,7 @@ import type {
     AdminMaterialItem,
     AdminModuleKey,
     AdminOrderItem,
+    AdminParentAccessItem,
     AdminPermissionsMap,
     AdminSessionOverview,
     AdminUserItem,
@@ -63,6 +66,7 @@ const props = defineProps<{
     workshops: AdminWorkshopItem[];
     materials: PaginatedData<AdminMaterialItem>;
     orders: PaginatedData<AdminOrderItem>;
+    parent_accounts: PaginatedData<AdminParentAccessItem>;
     users: PaginatedData<AdminUserItem>;
     activity_logs: PaginatedData<AdminActivityLogItem>;
     session_overview: AdminSessionOverview;
@@ -87,6 +91,7 @@ const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Home; superAdmi
     { id: 'materials', label: 'Materials & Recordings', icon: Folder },
     { id: 'orders', label: 'Orders & Payments', icon: CreditCard },
     { id: 'forms', label: 'Screening Form Builder', icon: SlidersHorizontal },
+    { id: 'parent_access', label: 'Parent Access', icon: KeyRound },
     { id: 'users', label: 'Users & Access', icon: Shield },
     { id: 'activity_logs', label: 'Activity Logs', icon: Activity },
     { id: 'database_control', label: 'Database Control', icon: Database, superAdminOnly: true },
@@ -126,6 +131,7 @@ function visitDashboard(overrides: Record<string, string | number | null | undef
         order_status: props.filters.order_status,
         user_search: props.filters.user_search,
         user_role: props.filters.user_role,
+        parent_search: props.filters.parent_search,
         log_search: props.filters.log_search,
         log_module: props.filters.log_module,
         log_action: props.filters.log_action,
@@ -561,7 +567,16 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             :permissions="permissions.forms"
         />
 
-        <!-- 7. Users & Co-Admin Access Tab -->
+        <!-- 7. Parent Access & Password Reset Tab -->
+        <AdminParentAccess
+            v-else-if="activeTab === 'parent_access'"
+            :parents="parent_accounts"
+            :can-update="permissions.parent_access.update"
+            :initial-search="filters.parent_search"
+            @navigate="visitDashboard"
+        />
+
+        <!-- 8. Users & Co-Admin Access Tab -->
         <AdminUsersManager
             v-else-if="activeTab === 'users'"
             :users="users"

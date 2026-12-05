@@ -20,6 +20,9 @@ use App\Models\WorkshopVariant;
 use App\Notifications\RecordingPublishedNotification;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class WorkshopManagementController extends Controller
 {
@@ -127,6 +130,64 @@ class WorkshopManagementController extends Controller
         }
 
         return back()->with('status', 'Pricing variant removed.');
+    }
+
+    public function copyVariants(Request $request, Workshop $workshop): RedirectResponse
+    {
+        $validated = $request->validate([
+            'source_workshop_id' => [
+                'required',
+                'integer',
+                Rule::exists('workshops', 'id'),
+                Rule::notIn([$workshop->id]),
+            ],
+            'replace_existing' => ['boolean'],
+        ]);
+
+        /** @var Workshop $sourceWorkshop */
+        $sourceWorkshop = Workshop::query()
+            ->with(['variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
+            ->findOrFail($validated['source_workshop_id']);
+
+        if ($sourceWorkshop->variants->isEmpty()) {
+            return back()->withErrors([
+                'source_workshop_id' => 'The selected workshop has no pricing variants to copy.',
+            ]);
+        }
+
+        $replaceExisting = (bool) ($validated['replace_existing'] ?? false);
+
+        DB::transaction(function () use ($workshop, $sourceWorkshop, $replaceExisting): void {
+            if ($replaceExisting) {
+                $workshop->variants()->delete();
+                $sortOrder = 1;
+            } else {
+                $sortOrder = ((int) ($workshop->variants()->max('sort_order') ?? 0)) + 1;
+            }
+
+            foreach ($sourceWorkshop->variants as $variant) {
+                $workshop->variants()->create([
+                    'name' => $variant->name,
+                    'description' => $variant->description,
+                    'price' => $variant->price,
+                    'access_days' => $variant->access_days,
+                    'is_active' => $variant->is_active,
+                    'sort_order' => $sortOrder++,
+                ]);
+            }
+
+            $this->syncWorkshopBasePrice($workshop);
+        });
+
+        $count = $sourceWorkshop->variants->count();
+        ActivityLogger::log(
+            'workshops',
+            'created',
+            "Copied {$count} pricing variant(s) from {$sourceWorkshop->title} to {$workshop->title}",
+            $workshop,
+        );
+
+        return back()->with('status', "Copied {$count} pricing variant(s) from {$sourceWorkshop->title}.");
     }
 
     private function syncWorkshopBasePrice(Workshop $workshop): void

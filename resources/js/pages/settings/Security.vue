@@ -38,11 +38,10 @@ defineOptions({
     <h1 class="sr-only">Security settings</h1>
 
     <div class="space-y-6">
-        <Heading
-            variant="small"
-            title="Update password"
-            description="Ensure your account is using a long, random password to stay secure"
-        />
+        <div>
+            <h2 class="text-lg font-bold text-[#1A3668]">Update password</h2>
+            <p class="text-xs text-[#475569]">Ensure your account is using a long, random password to stay secure.</p>
+        </div>
 
         <Form
             v-bind="SecurityController.update.form()"
@@ -55,27 +54,27 @@ defineOptions({
                 'password_confirmation',
                 'current_password',
             ]"
-            class="space-y-6"
+            class="space-y-5"
             v-slot="{ errors, processing }"
         >
-            <div class="grid gap-2">
-                <Label for="current_password">Current password</Label>
+            <div class="grid gap-1.5">
+                <Label for="current_password" class="text-xs font-semibold text-[#1A3668]">Current password</Label>
                 <PasswordInput
                     id="current_password"
                     name="current_password"
-                    class="mt-1 block w-full"
+                    class="mt-0.5 block w-full rounded-xl border-[#DCE7F0] bg-[#F4F8FB] text-[#1A3668] placeholder:text-[#94A3B8]"
                     autocomplete="current-password"
                     placeholder="Current password"
                 />
                 <InputError :message="errors.current_password" />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="password">New password</Label>
+            <div class="grid gap-1.5">
+                <Label for="password" class="text-xs font-semibold text-[#1A3668]">New password</Label>
                 <PasswordInput
                     id="password"
                     name="password"
-                    class="mt-1 block w-full"
+                    class="mt-0.5 block w-full rounded-xl border-[#DCE7F0] bg-[#F4F8FB] text-[#1A3668] placeholder:text-[#94A3B8]"
                     autocomplete="new-password"
                     placeholder="New password"
                     :passwordrules="props.passwordRules"
@@ -83,12 +82,12 @@ defineOptions({
                 <InputError :message="errors.password" />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+            <div class="grid gap-1.5">
+                <Label for="password_confirmation" class="text-xs font-semibold text-[#1A3668]">Confirm password</Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
-                    class="mt-1 block w-full"
+                    class="mt-0.5 block w-full rounded-xl border-[#DCE7F0] bg-[#F4F8FB] text-[#1A3668] placeholder:text-[#94A3B8]"
                     autocomplete="new-password"
                     placeholder="Confirm password"
                     :passwordrules="props.passwordRules"
@@ -100,6 +99,7 @@ defineOptions({
                 <Button
                     :disabled="processing"
                     data-test="update-password-button"
+                    class="rounded-full bg-[#E93578] px-6 text-white hover:bg-[#D42667]"
                 >
                     Save
                 </Button>

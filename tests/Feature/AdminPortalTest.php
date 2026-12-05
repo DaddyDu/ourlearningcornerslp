@@ -11,6 +11,7 @@ use App\Models\ScreeningQuestion;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
+use App\Models\WorkshopSession;
 use App\Notifications\GroupAssignedNotification;
 use App\Notifications\PaymentConfirmedNotification;
 use App\Notifications\RecordingPublishedNotification;
@@ -519,4 +520,40 @@ test('only super admin can dump or truncate manageable database tables', functio
     expect(Workshop::query()->count())->toBe(0)
         ->and($workshop->fresh())->toBeNull()
         ->and(ActivityLog::query()->where('module', 'database')->where('action', 'truncated')->exists())->toBeTrue();
+});
+
+test('scheduling and updating a workshop session treats naive datetime-local inputs as Asia/Manila time', function () {
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.sessions.store'), [
+            'workshop_id' => $workshop->id,
+            'session_number' => 1,
+            'title' => 'Morning PHT Session',
+            'starts_at' => '2026-08-22T10:00',
+            'ends_at' => '2026-08-22T11:30',
+            'join_opens_minutes_before' => 60,
+        ])
+        ->assertRedirect();
+
+    $session = WorkshopSession::query()->where('title', 'Morning PHT Session')->firstOrFail();
+
+    expect($session->starts_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T10:00')
+        ->and($session->ends_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T11:30');
+
+    $this->actingAs($admin)
+        ->put(route('admin.sessions.update', $session), [
+            'session_number' => 1,
+            'title' => 'Morning PHT Session Updated',
+            'starts_at' => '2026-08-22T10:30',
+            'ends_at' => '2026-08-22T12:00',
+            'join_opens_minutes_before' => 60,
+        ])
+        ->assertRedirect();
+
+    $session->refresh();
+
+    expect($session->starts_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T10:30')
+        ->and($session->ends_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T12:00');
 });

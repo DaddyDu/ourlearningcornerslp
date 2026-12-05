@@ -50,6 +50,7 @@ const moduleDefinitions: Array<{ key: AdminModuleKey; label: string; actions: Ar
     { key: 'materials', label: 'Materials & Recordings', actions: ['read', 'write', 'update', 'delete'] },
     { key: 'orders', label: 'Orders & Payments', actions: ['read', 'update'] },
     { key: 'forms', label: 'Screening Form Builder', actions: ['read', 'write', 'update', 'delete'] },
+    { key: 'parent_access', label: 'Parent Access (Password Reset)', actions: ['read', 'update'] },
     { key: 'users', label: 'Users & Access', actions: ['read', 'write', 'update', 'delete'] },
     { key: 'activity_logs', label: 'Activity Logs', actions: ['read'] },
 ];
@@ -62,6 +63,7 @@ function emptyPermissions(): AdminPermissionsMap {
         materials: { read: false, write: false, update: false, delete: false },
         orders: { read: false, write: false, update: false, delete: false },
         forms: { read: false, write: false, update: false, delete: false },
+        parent_access: { read: false, write: false, update: false, delete: false },
         users: { read: false, write: false, update: false, delete: false },
         activity_logs: { read: false, write: false, update: false, delete: false },
     };

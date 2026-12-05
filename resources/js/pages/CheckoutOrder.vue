@@ -52,45 +52,79 @@ function formatPeso(amount: number): string {
 <template>
     <Head :title="`Order ${order.reference_number}`" />
 
-    <div class="min-h-screen bg-[#FDFBF7] text-[#1F2D2B]">
+    <div class="min-h-screen bg-[#F4F8FB] text-[#1A3668]">
         <Navbar />
 
         <main class="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-            <div class="rounded-3xl border border-[#E8E2D6] bg-white p-7 shadow-sm sm:p-9">
+            <div class="rounded-3xl border border-[#DCE7F0] bg-white p-7 shadow-sm sm:p-9">
+                <!-- 3-Step Indicator -->
+                <div class="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+                    <span class="inline-flex items-center gap-2 text-[#0EA5A4]">
+                        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6F7F7] text-[#0EA5A4]">✓</span>
+                        Registration
+                    </span>
+                    <span class="h-px w-8 bg-[#0EA5A4]/40" />
+                    <span
+                        class="inline-flex items-center gap-2"
+                        :class="order.status === 'paid' ? 'text-[#0EA5A4]' : 'text-[#0EA5A4]'"
+                    >
+                        <span
+                            class="flex h-6 w-6 items-center justify-center rounded-full"
+                            :class="order.status === 'paid' ? 'bg-[#E6F7F7] text-[#0EA5A4]' : 'bg-[#0EA5A4] text-white'"
+                        >
+                            {{ order.status === 'paid' ? '✓' : '2' }}
+                        </span>
+                        Payment
+                    </span>
+                    <span class="h-px w-8 bg-[#DCE7F0]" />
+                    <span
+                        class="inline-flex items-center gap-2"
+                        :class="order.status === 'paid' ? 'text-[#0EA5A4]' : 'text-[#94A3B8]'"
+                    >
+                        <span
+                            class="flex h-6 w-6 items-center justify-center rounded-full"
+                            :class="order.status === 'paid' ? 'bg-[#0EA5A4] text-white' : 'bg-[#E2ECF4] text-[#64748B]'"
+                        >
+                            3
+                        </span>
+                        Confirmation
+                    </span>
+                </div>
+
                 <div class="flex items-center gap-3">
                     <span
                         class="flex h-11 w-11 items-center justify-center rounded-2xl"
                         :class="
                             order.status === 'paid'
-                                ? 'bg-[#E7F1EE] text-[#2F6F65]'
-                                : 'bg-[#FDF3EE] text-[#D96B43]'
+                                ? 'bg-[#E6F7F7] text-[#0EA5A4]'
+                                : 'bg-[#FDF2F7] text-[#E93578]'
                         "
                     >
                         <CheckCircle2 v-if="order.status === 'paid'" class="h-6 w-6" />
                         <Clock v-else class="h-6 w-6" />
                     </span>
                     <div>
-                        <p class="text-xs font-semibold tracking-wider text-[#5A6D68] uppercase">
+                        <p class="text-xs font-semibold tracking-wider text-[#64748B] uppercase">
                             Order Reference · {{ order.reference_number }}
                         </p>
-                        <h1 class="text-2xl font-bold text-[#1F2D2B]">
+                        <h1 class="text-2xl font-bold text-[#1A3668]">
                             {{ order.status === 'paid' ? 'Payment Confirmed' : 'Complete Your Payment' }}
                         </h1>
                     </div>
                 </div>
 
-                <div class="mt-6 space-y-3 rounded-2xl bg-[#F7F3EA] p-5 text-sm">
-                    <div class="flex justify-between">
-                        <span class="text-[#52635E]">Workshop</span>
-                        <span class="font-semibold text-[#1F2D2B]">{{ order.workshop.title }}</span>
+                <div class="mt-6 space-y-3 rounded-2xl border border-[#E2ECF4] bg-[#F4F8FB] p-5 text-sm">
+                    <div class="flex justify-between gap-4">
+                        <span class="text-[#475569]">Workshop</span>
+                        <span class="text-right font-semibold text-[#1A3668]">{{ order.workshop.title }}</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-[#52635E]">Payment Method</span>
-                        <span class="font-medium uppercase">{{ order.payment_method.replace('_', ' ') }}</span>
+                    <div class="flex justify-between gap-4">
+                        <span class="text-[#475569]">Payment Method</span>
+                        <span class="font-medium text-[#1A3668] uppercase">{{ order.payment_method.replace('_', ' ') }}</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-[#52635E]">Amount</span>
-                        <span class="text-base font-bold text-[#1F2D2B]">{{ formatPeso(order.amount) }}</span>
+                    <div class="flex justify-between gap-4 border-t border-[#DCE7F0] pt-3">
+                        <span class="font-semibold text-[#475569]">Amount</span>
+                        <span class="text-base font-extrabold text-[#1A3668]">{{ formatPeso(order.amount) }}</span>
                     </div>
                 </div>
 
@@ -105,13 +139,13 @@ function formatPeso(amount: number): string {
                         Payment was cancelled on PayMongo. Click below whenever you are ready to complete your payment.
                     </div>
 
-                    <p class="text-sm leading-relaxed text-[#52635E]">
+                    <p class="text-sm leading-relaxed text-[#475569]">
                         {{ instructions.instructions }}
                     </p>
 
                     <div
                         v-if="!paymongoEnabled"
-                        class="rounded-2xl border border-[#D4E3DE] bg-[#E7F1EE]/50 p-4 text-xs text-[#24584F]"
+                        class="rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7]/70 p-4 text-xs text-[#0EA5A4]"
                     >
                         PayMongo keys are not configured in this environment yet. Use the button below to simulate gateway confirmation and unlock Stage 1.
                     </div>
@@ -121,7 +155,7 @@ function formatPeso(amount: number): string {
                     <button
                         type="button"
                         :disabled="verifyForm.processing"
-                        class="w-full rounded-full bg-[#D96B43] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C35A34] disabled:opacity-60"
+                        class="w-full rounded-full bg-[#E93578] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667] disabled:opacity-60"
                         @click="verifyPayment"
                     >
                         <template v-if="paymongoEnabled">
@@ -136,7 +170,7 @@ function formatPeso(amount: number): string {
                 <div v-else class="mt-6">
                     <Link
                         :href="dashboard()"
-                        class="inline-flex w-full items-center justify-center rounded-full bg-[#2F6F65] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#24584F]"
+                        class="inline-flex w-full items-center justify-center rounded-full bg-[#E93578] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
                     >
                         Go to Parent Portal
                     </Link>

@@ -73,40 +73,44 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
             </nav>
         </template>
 
-        <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs sm:p-8">
-            <Heading
-                title="My Account"
-                description="Manage your profile and account settings"
-            />
+        <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 text-[#1A3668] shadow-xs sm:p-8">
+            <div class="border-b border-[#E2ECF4] pb-5">
+                <span class="inline-flex items-center rounded-full bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4]">
+                    Account Settings
+                </span>
+                <h1 class="mt-2 text-2xl font-bold tracking-tight text-[#1A3668]">My Account</h1>
+                <p class="mt-1 text-sm text-[#475569]">
+                    Manage your profile, password, and account preferences.
+                </p>
+            </div>
 
-            <div class="flex flex-col lg:flex-row lg:space-x-12">
-                <aside class="w-full max-w-xl lg:w-48">
+            <div class="mt-6 flex flex-col lg:flex-row lg:space-x-10">
+                <aside class="w-full max-w-xl lg:w-52">
                     <nav
-                        class="flex flex-col space-y-1 space-x-0"
+                        class="flex flex-col space-y-1.5"
                         aria-label="Settings"
                     >
-                        <Button
+                        <Link
                             v-for="item in sidebarNavItems"
                             :key="toUrl(item.href)"
-                            variant="ghost"
-                            :class="[
-                                'w-full justify-start',
-                                { 'bg-[#E6F7F7] text-[#0EA5A4] font-semibold': isCurrentOrParentUrl(item.href) },
-                            ]"
-                            as-child
+                            :href="item.href"
+                            class="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm transition"
+                            :class="
+                                isCurrentOrParentUrl(item.href)
+                                    ? 'bg-[#E6F7F7] font-semibold text-[#0EA5A4]'
+                                    : 'font-medium text-[#475569] hover:bg-[#F4F8FB] hover:text-[#1A3668]'
+                            "
                         >
-                            <Link :href="item.href">
-                                <component :is="item.icon" class="h-4 w-4" />
-                                {{ item.title }}
-                            </Link>
-                        </Button>
+                            <component :is="item.icon" class="h-4 w-4" />
+                            <span>{{ item.title }}</span>
+                        </Link>
                     </nav>
                 </aside>
 
-                <Separator class="my-6 lg:hidden" />
+                <Separator class="my-6 bg-[#E2ECF4] lg:hidden" />
 
                 <div class="flex-1 md:max-w-2xl">
-                    <section class="max-w-xl space-y-12">
+                    <section class="max-w-xl space-y-10">
                         <slot />
                     </section>
                 </div>
