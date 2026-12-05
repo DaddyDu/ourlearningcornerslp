@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
 use App\Models\WorkshopSession;
+use App\Models\WorkshopVariant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,6 +31,7 @@ class AdminDashboardController extends Controller
 
         $workshops = Workshop::query()
             ->with([
+                'variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'),
                 'groups' => fn ($query) => $query->withCount('enrollments')->orderBy('id'),
                 'sessions' => fn ($query) => $query->with('group')->orderBy('session_number')->orderBy('starts_at'),
                 'screeningQuestions' => fn ($query) => $query->ordered(),
@@ -337,6 +339,16 @@ class AdminDashboardController extends Controller
                 'recording_access_days' => $workshop->recording_access_days,
                 'is_featured' => $workshop->is_featured,
                 'is_active' => $workshop->is_active,
+                'variants' => $workshop->variants->map(fn (WorkshopVariant $variant): array => [
+                    'id' => $variant->id,
+                    'workshop_id' => $variant->workshop_id,
+                    'name' => $variant->name,
+                    'description' => $variant->description,
+                    'price' => (float) $variant->price,
+                    'access_days' => $variant->access_days,
+                    'is_active' => $variant->is_active,
+                    'sort_order' => $variant->sort_order,
+                ])->values()->all(),
                 'groups' => $workshop->groups->map(fn (WorkshopGroup $group): array => [
                     'id' => $group->id,
                     'workshop_id' => $group->workshop_id,

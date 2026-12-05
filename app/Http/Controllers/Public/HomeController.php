@@ -9,6 +9,7 @@ use App\Models\Testimonial;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
 use App\Models\WorkshopSession;
+use App\Models\WorkshopVariant;
 use App\Notifications\ContactInquiryNotification;
 use App\Services\PaymentGatewayService;
 use Illuminate\Http\RedirectResponse;
@@ -23,8 +24,9 @@ class HomeController extends Controller
         $workshops = Workshop::query()
             ->active()
             ->with([
+                'variants' => fn ($query) => $query->active()->orderBy('sort_order')->orderBy('id'),
                 'groups' => fn ($query) => $query->withCount('enrollments'),
-                'sessions' => fn ($query) => $query->where('starts_at', '>=', now())->orderBy('starts_at'),
+                'sessions' => fn ($query) => $query->where('starts_at', '>=', now())->orderBy('session_number')->orderBy('starts_at'),
             ])
             ->orderByDesc('is_featured')
             ->orderBy('id')
@@ -38,6 +40,35 @@ class HomeController extends Controller
                 /** @var WorkshopSession|null $nextSession */
                 $nextSession = $workshop->sessions->first();
 
+                $variants = $workshop->variants->map(fn (WorkshopVariant $variant): array => [
+                    'id' => $variant->id,
+                    'name' => $variant->name,
+                    'description' => $variant->description,
+                    'price' => (float) $variant->price,
+                    'access_days' => $variant->access_days,
+                ])->values()->all();
+
+                $minVariantPrice = $workshop->variants->isNotEmpty()
+                    ? (float) $workshop->variants->min('price')
+                    : (float) $workshop->price;
+
+                $sessionLines = $workshop->sessions
+                    ->take(3)
+                    ->map(function (WorkshopSession $session): string {
+                        $start = $session->starts_at->timezone('Asia/Manila');
+
+                        return "Session {$session->session_number}: {$start->format('F j, Y (D)')}";
+                    })
+                    ->values()
+                    ->all();
+
+                $sessionTimeLabel = $nextSession !== null
+                    ? $nextSession->starts_at->timezone('Asia/Manila')->format('g:i A')
+                        .' – '
+                        .$nextSession->ends_at->timezone('Asia/Manila')->format('g:i A')
+                        .' (PHT) | Live via Zoom'
+                    : null;
+
                 return [
                     'id' => $workshop->id,
                     'title' => $workshop->title,
@@ -45,7 +76,7 @@ class HomeController extends Controller
                     'subtitle' => $workshop->subtitle,
                     'category' => $workshop->category,
                     'description' => $workshop->description,
-                    'price' => (float) $workshop->price,
+                    'price' => $minVariantPrice,
                     'currency' => $workshop->currency,
                     'recording_access_days' => $workshop->recording_access_days,
                     'is_featured' => $workshop->is_featured,
@@ -53,6 +84,9 @@ class HomeController extends Controller
                     'next_session_label' => $nextSession !== null
                         ? $nextSession->starts_at->timezone('Asia/Manila')->format('M j, Y · g:i A').' PHT'
                         : 'Self-paced / Flexible schedule',
+                    'session_lines' => $sessionLines,
+                    'session_time_label' => $sessionTimeLabel,
+                    'variants' => $variants,
                     'groups' => $workshop->groups->map(fn (WorkshopGroup $group): array => [
                         'id' => $group->id,
                         'name' => $group->name,

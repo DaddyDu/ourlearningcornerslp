@@ -11,6 +11,8 @@ use App\Models\Order;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
+use App\Models\WorkshopSession;
+use App\Models\WorkshopVariant;
 use App\Notifications\PaymentConfirmedNotification;
 use App\Services\EnrollmentStateService;
 use App\Services\PaymentGatewayService;
@@ -28,10 +30,42 @@ class CheckoutController extends Controller
     {
         abort_unless($workshop->is_active, 404);
 
-        $workshop->load(['groups' => fn ($query) => $query->withCount('enrollments')]);
+        $workshop->load([
+            'variants' => fn ($query) => $query->active()->orderBy('sort_order')->orderBy('id'),
+            'groups' => fn ($query) => $query->withCount('enrollments'),
+            'sessions' => fn ($query) => $query->where('starts_at', '>=', now())->orderBy('session_number')->orderBy('starts_at'),
+        ]);
 
         $remainingSlots = $workshop->groups->isNotEmpty()
             ? $workshop->groups->sum(fn (WorkshopGroup $group): int => $group->remainingSlots())
+            : null;
+
+        /** @var WorkshopSession|null $nextSession */
+        $nextSession = $workshop->sessions->first();
+
+        $variants = $workshop->variants->map(fn (WorkshopVariant $variant): array => [
+            'id' => $variant->id,
+            'name' => $variant->name,
+            'description' => $variant->description,
+            'price' => (float) $variant->price,
+            'access_days' => $variant->access_days,
+        ])->values()->all();
+
+        $minPrice = $workshop->variants->isNotEmpty()
+            ? (float) $workshop->variants->min('price')
+            : (float) $workshop->price;
+
+        $sessionLines = $workshop->sessions
+            ->take(3)
+            ->map(fn (WorkshopSession $session): string => "Session {$session->session_number}: {$session->starts_at->timezone('Asia/Manila')->format('F j, Y (D)')}")
+            ->values()
+            ->all();
+
+        $sessionTimeLabel = $nextSession !== null
+            ? $nextSession->starts_at->timezone('Asia/Manila')->format('g:i A')
+                .' – '
+                .$nextSession->ends_at->timezone('Asia/Manila')->format('g:i A')
+                .' (PHT) | Live via Zoom'
             : null;
 
         return Inertia::render('Checkout', [
@@ -42,10 +76,13 @@ class CheckoutController extends Controller
                 'subtitle' => $workshop->subtitle,
                 'category' => $workshop->category,
                 'description' => $workshop->description,
-                'price' => (float) $workshop->price,
+                'price' => $minPrice,
                 'currency' => $workshop->currency,
                 'recording_access_days' => $workshop->recording_access_days,
                 'remaining_slots' => $remainingSlots,
+                'session_lines' => $sessionLines,
+                'session_time_label' => $sessionTimeLabel,
+                'variants' => $variants,
             ],
             'paymentMethods' => $paymentGateway->paymentMethodOptions(),
             'paymongoEnabled' => $paymentGateway->isConfigured(),
@@ -57,9 +94,19 @@ class CheckoutController extends Controller
         $validated = $request->validated();
 
         /** @var Workshop $workshop */
-        $workshop = Workshop::query()->active()->findOrFail($validated['workshop_id']);
+        $workshop = Workshop::query()
+            ->active()
+            ->with(['variants' => fn ($query) => $query->active()->orderBy('sort_order')->orderBy('id')])
+            ->findOrFail($validated['workshop_id']);
 
-        $order = DB::transaction(function () use ($request, $validated, $workshop, $paymentGateway): Order {
+        /** @var WorkshopVariant|null $variant */
+        $variant = ! empty($validated['workshop_variant_id'])
+            ? $workshop->variants->firstWhere('id', (int) $validated['workshop_variant_id'])
+            : $workshop->variants->first();
+
+        $amount = $variant !== null ? $variant->price : $workshop->price;
+
+        $order = DB::transaction(function () use ($request, $validated, $workshop, $variant, $amount, $paymentGateway): Order {
             $user = $request->user();
 
             if ($user === null) {
@@ -78,9 +125,12 @@ class CheckoutController extends Controller
 
             return Order::query()->create([
                 'user_id' => $user->id,
+                'child_name' => $validated['child_name'] ?? null,
+                'child_age' => $validated['child_age'] ?? null,
                 'workshop_id' => $workshop->id,
+                'workshop_variant_id' => $variant?->id,
                 'reference_number' => $paymentGateway->generateReferenceNumber(),
-                'amount' => $workshop->price,
+                'amount' => $amount,
                 'currency' => $workshop->currency,
                 'payment_method' => PaymentMethod::from($validated['payment_method']),
                 'status' => OrderStatus::Pending,

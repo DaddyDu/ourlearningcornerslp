@@ -51,7 +51,10 @@ class EnrollmentStateService
 
             return Enrollment::query()->create([
                 'user_id' => $lockedOrder->user_id,
+                'child_name' => $lockedOrder->child_name,
+                'child_age' => $lockedOrder->child_age,
                 'workshop_id' => $lockedOrder->workshop_id,
+                'workshop_variant_id' => $lockedOrder->workshop_variant_id,
                 'order_id' => $lockedOrder->id,
                 'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
             ]);
@@ -102,7 +105,7 @@ class EnrollmentStateService
         return DB::transaction(function () use ($enrollment, $group, $reviewer, $adminNotes, $recordingAccessDays): Enrollment {
             /** @var Enrollment $locked */
             $locked = Enrollment::query()
-                ->with(['workshop', 'screeningResponse'])
+                ->with(['workshop', 'variant', 'screeningResponse'])
                 ->lockForUpdate()
                 ->findOrFail($enrollment->id);
 
@@ -124,7 +127,7 @@ class EnrollmentStateService
             }
 
             $now = now();
-            $days = $recordingAccessDays ?? $locked->workshop->recording_access_days;
+            $days = $recordingAccessDays ?? $locked->variant?->access_days ?? $locked->workshop->recording_access_days;
 
             $locked->update([
                 'workshop_group_id' => $lockedGroup->id,

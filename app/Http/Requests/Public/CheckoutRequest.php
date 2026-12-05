@@ -28,6 +28,13 @@ class CheckoutRequest extends FormRequest
 
         return [
             'workshop_id' => ['required', 'integer', Rule::exists('workshops', 'id')->where('is_active', true)],
+            'workshop_variant_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('workshop_variants', 'id')
+                    ->where('workshop_id', $this->integer('workshop_id'))
+                    ->where('is_active', true),
+            ],
             'payment_method' => ['required', 'string', Rule::enum(PaymentMethod::class)],
             'name' => [Rule::requiredIf($isGuest), 'nullable', 'string', 'max:255'],
             'email' => [
@@ -39,6 +46,8 @@ class CheckoutRequest extends FormRequest
                 Rule::when($isGuest, [Rule::unique('users', 'email')]),
             ],
             'phone' => ['nullable', 'string', 'max:30'],
+            'child_name' => ['nullable', 'string', 'max:255'],
+            'child_age' => ['nullable', 'string', 'max:100'],
             'password' => [Rule::requiredIf($isGuest), 'nullable', 'string', 'confirmed', Password::defaults()],
             'terms_accepted' => ['accepted'],
         ];

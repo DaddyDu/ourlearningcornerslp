@@ -28,7 +28,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'user_id',
+    'child_name',
+    'child_age',
     'workshop_id',
+    'workshop_variant_id',
     'order_id',
     'workshop_group_id',
     'onboarding_stage',
@@ -85,6 +88,14 @@ class Enrollment extends Model
     public function workshop(): BelongsTo
     {
         return $this->belongsTo(Workshop::class);
+    }
+
+    /**
+     * @return BelongsTo<WorkshopVariant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(WorkshopVariant::class, 'workshop_variant_id');
     }
 
     /**

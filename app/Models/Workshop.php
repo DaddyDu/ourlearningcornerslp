@@ -88,6 +88,14 @@ class Workshop extends Model
     }
 
     /**
+     * @return HasMany<WorkshopVariant, $this>
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(WorkshopVariant::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
      * @return HasMany<WorkshopGroup, $this>
      */
     public function groups(): HasMany

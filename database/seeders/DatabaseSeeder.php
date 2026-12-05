@@ -71,6 +71,33 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Early Communicators', 'capacity' => 8],
         ]);
 
+        $cohort->variants()->createMany([
+            [
+                'name' => '2 Weeks Access',
+                'description' => 'Access to workshop recordings for 2 weeks after the workshop.',
+                'price' => 1100,
+                'access_days' => 14,
+                'is_active' => true,
+                'sort_order' => 1,
+            ],
+            [
+                'name' => '1 Month Access',
+                'description' => 'Access to workshop recordings for 1 month after the workshop.',
+                'price' => 1500,
+                'access_days' => 30,
+                'is_active' => true,
+                'sort_order' => 2,
+            ],
+            [
+                'name' => '6 Months Access',
+                'description' => 'Access to workshop recordings for 6 months after the workshop.',
+                'price' => 3000,
+                'access_days' => 180,
+                'is_active' => true,
+                'sort_order' => 3,
+            ],
+        ]);
+
         Workshop::query()->create([
             'title' => 'Parent Coaching: Everyday Language Routines',
             'slug' => 'parent-coaching-everyday-language-routines',
