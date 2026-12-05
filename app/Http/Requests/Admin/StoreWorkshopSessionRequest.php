@@ -5,13 +5,40 @@ namespace App\Http\Requests\Admin;
 use App\Models\WorkshopGroup;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
+use Throwable;
 
 class StoreWorkshopSessionRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return $this->user()?->isAdmin() ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $converted = [];
+
+        foreach (['starts_at', 'ends_at', 'recording_available_at'] as $field) {
+            $value = $this->input($field);
+
+            if (! is_string($value) || trim($value) === '') {
+                continue;
+            }
+
+            try {
+                $converted[$field] = Carbon::parse($value, 'Asia/Manila')
+                    ->utc()
+                    ->format('Y-m-d H:i:s');
+            } catch (Throwable) {
+                // Leave invalid date strings intact so validation reports them cleanly.
+            }
+        }
+
+        if ($converted !== []) {
+            $this->merge($converted);
+        }
     }
 
     /**

@@ -76,6 +76,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/variants/{variant}', [WorkshopManagementController::class, 'destroyVariant'])
             ->middleware('admin.permission:workshops,delete')
             ->name('variants.destroy');
+        Route::post('/workshops/{workshop}/copy-variants', [WorkshopManagementController::class, 'copyVariants'])
+            ->middleware('admin.permission:workshops,write')
+            ->name('workshops.copy-variants');
 
         Route::post('/materials', [AdminLearningMaterialController::class, 'store'])
             ->middleware('admin.permission:materials,write')
