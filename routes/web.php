@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DatabaseControlController;
 use App\Http\Controllers\Admin\EnrollmentReviewController;
 use App\Http\Controllers\Admin\LearningMaterialController as AdminLearningMaterialController;
 use App\Http\Controllers\Admin\OrderManagementController;
+use App\Http\Controllers\Admin\ParentAccessController;
 use App\Http\Controllers\Admin\ScreeningQuestionController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WorkshopManagementController;
@@ -103,6 +104,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/users', [UserManagementController::class, 'store'])
             ->middleware('admin.permission:users,write')
             ->name('users.store');
+        Route::post('/parent-access/{user}/reset-password', [ParentAccessController::class, 'resetPassword'])
+            ->middleware('admin.permission:parent_access,update')
+            ->name('parent-access.reset-password');
         Route::put('/users/{user}', [UserManagementController::class, 'update'])
             ->middleware('admin.permission:users,update')
             ->name('users.update');

@@ -25,7 +25,9 @@ class DatabaseControlController extends Controller
             'screening_questions' => ['label' => 'Screening Questions', 'description' => 'Stage 1 intake questions per workshop'],
             'workshop_sessions' => ['label' => 'Workshop Sessions', 'description' => 'Scheduled live Zoom sessions and replay links'],
             'workshop_groups' => ['label' => 'Workshop Groups', 'description' => 'Cohort groups and slot capacities'],
+            'workshop_variants' => ['label' => 'Workshop Variants', 'description' => 'Workshop pricing tiers and access durations'],
             'workshops' => ['label' => 'Workshops', 'description' => 'Workshop catalog programs and pricing'],
+            'parent_users' => ['label' => 'Users (Non-Admin / Parents)', 'description' => 'Parent/customer accounts only — admin and co-admin accounts are preserved'],
             'learning_materials' => ['label' => 'Learning Materials', 'description' => 'Handouts, resource links, and recordings'],
             'saved_resources' => ['label' => 'Saved Resources', 'description' => 'Parent bookmarked materials'],
             'faqs' => ['label' => 'FAQs', 'description' => 'Published frequently asked questions'],
@@ -45,6 +47,17 @@ class DatabaseControlController extends Controller
         $summaries = [];
 
         foreach (self::manageableTables() as $table => $meta) {
+            if ($table === 'parent_users') {
+                $summaries[] = [
+                    'name' => $table,
+                    'label' => $meta['label'],
+                    'description' => $meta['description'],
+                    'rows' => DB::table('users')->where('role', '!=', 'admin')->count(),
+                ];
+
+                continue;
+            }
+
             if (! Schema::hasTable($table)) {
                 continue;
             }
@@ -81,6 +94,12 @@ class DatabaseControlController extends Controller
 
         try {
             foreach ($tables as $table) {
+                if ($table === 'parent_users') {
+                    DB::table('users')->where('role', '!=', 'admin')->delete();
+
+                    continue;
+                }
+
                 if (Schema::hasTable($table)) {
                     DB::table($table)->truncate();
                 }
@@ -137,6 +156,15 @@ class DatabaseControlController extends Controller
             ];
 
             foreach ($tables as $table) {
+                if ($table === 'parent_users') {
+                    $payload['tables']['users_non_admin'] = DB::table('users')
+                        ->where('role', '!=', 'admin')
+                        ->get()
+                        ->all();
+
+                    continue;
+                }
+
                 if (Schema::hasTable($table)) {
                     $payload['tables'][$table] = DB::table($table)->get()->all();
                 }

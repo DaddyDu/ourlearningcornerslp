@@ -53,6 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'materials',
         'orders',
         'forms',
+        'parent_access',
         'users',
         'activity_logs',
     ];
