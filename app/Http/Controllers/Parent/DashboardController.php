@@ -44,12 +44,13 @@ class DashboardController extends Controller
         $materials = [];
 
         if ($enrollment !== null) {
-            $days = $enrollment->workshop->recording_access_days;
+            $days = $enrollment->variant?->access_days ?? $enrollment->workshop->recording_access_days;
             $durationLabel = $days === 90 ? '3 Months Access' : "{$days} Days Access";
 
             $enrollmentPayload = [
                 'id' => $enrollment->id,
                 'onboarding_stage' => $enrollment->onboarding_stage->value,
+                'is_recorded_seminar' => $enrollment->workshop->isRecordedSeminar(),
                 'workshop' => [
                     'id' => $enrollment->workshop->id,
                     'title' => $enrollment->workshop->title,
@@ -136,10 +137,13 @@ class DashboardController extends Controller
                 $materials = LearningMaterial::query()
                     ->where('workshop_id', $enrollment->workshop_id)
                     ->where('is_published', true)
-                    ->where(function ($query) use ($enrollment): void {
-                        $query->whereNull('workshop_group_id')
-                            ->orWhere('workshop_group_id', $enrollment->workshop_group_id);
-                    })
+                    ->when(
+                        ! $enrollment->workshop->isRecordedSeminar(),
+                        fn ($query) => $query->where(function ($sub) use ($enrollment): void {
+                            $sub->whereNull('workshop_group_id')
+                                ->orWhere('workshop_group_id', $enrollment->workshop_group_id);
+                        }),
+                    )
                     ->orderBy('type')
                     ->orderBy('id')
                     ->get()

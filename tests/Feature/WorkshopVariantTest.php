@@ -1,10 +1,15 @@
 <?php
 
+use App\Enums\LearningMaterialType;
+use App\Enums\OnboardingStage;
+use App\Models\LearningMaterial;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopVariant;
+use App\Services\EnrollmentStateService;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin can create, update, and delete multiple workshop pricing variants', function () {
     $admin = User::factory()->admin()->create();
@@ -154,4 +159,77 @@ test('admin can copy pricing variants from another workshop', function () {
 
     expect($targetWorkshop->variants()->count())->toBe(2)
         ->and((float) $targetWorkshop->fresh()->price)->toBe(1100.0);
+});
+
+test('recorded seminar orders auto-unlock materials and recordings without admin group assignment', function () {
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create([
+        'category' => 'Individual Recorded Seminars',
+        'recording_access_days' => 30,
+    ]);
+    $variant = WorkshopVariant::query()->create([
+        'workshop_id' => $workshop->id,
+        'name' => '2 Weeks Access',
+        'price' => 1100,
+        'access_days' => 14,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $material = LearningMaterial::query()->create([
+        'workshop_id' => $workshop->id,
+        'type' => LearningMaterialType::Recording,
+        'title' => 'Recorded Seminar Replay',
+        'external_url' => 'https://example.com/replay',
+        'is_published' => true,
+    ]);
+
+    $order = Order::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'workshop_variant_id' => $variant->id,
+        'amount' => 1100,
+    ]);
+
+    $service = app(EnrollmentStateService::class);
+    $enrollment = $service->provisionFromOrder($order, 'TXN-REC-1');
+
+    expect($enrollment->onboarding_stage)->toBe(OnboardingStage::GroupAssigned)
+        ->and($enrollment->workshop_group_id)->toBeNull()
+        ->and($enrollment->group_assigned_at)->not->toBeNull()
+        ->and($enrollment->recording_expires_at)->not->toBeNull()
+        ->and($service->canAccessMaterial($enrollment, $material))->toBeTrue();
+});
+
+test('admin dashboard loads participants and materials for recorded seminars without selecting a session', function () {
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create(['name' => 'Recorded Learner']);
+
+    $recordedWorkshop = Workshop::factory()->create([
+        'title' => 'Bundle Replay Seminar',
+        'category' => 'Recorded Seminars Bundle',
+    ]);
+
+    LearningMaterial::query()->create([
+        'workshop_id' => $recordedWorkshop->id,
+        'type' => LearningMaterialType::Handout,
+        'title' => 'Bundle Handout PDF',
+        'external_url' => 'https://example.com/handout.pdf',
+        'is_published' => true,
+    ]);
+
+    $order = Order::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $recordedWorkshop->id,
+    ]);
+    app(EnrollmentStateService::class)->provisionFromOrder($order, 'TXN-REC-2');
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard', ['workshop_id' => $recordedWorkshop->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('session_overview.workshop_id', $recordedWorkshop->id)
+            ->where('session_overview.session_id', null)
+            ->has('session_overview.participants.data', 1)
+            ->has('session_overview.materials.data', 1));
 });

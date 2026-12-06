@@ -80,10 +80,12 @@ export interface AdminFilters {
     log_search: string;
     log_module: string;
     log_action: string;
+    workshop_id: number | null;
     session_id: number | null;
 }
 
 export interface AdminSessionOverview {
+    workshop_id: number | null;
     session_id: number | null;
     participants: PaginatedData<AdminEnrollmentItem>;
     materials: PaginatedData<AdminMaterialItem>;

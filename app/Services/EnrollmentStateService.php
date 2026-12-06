@@ -26,6 +26,7 @@ class EnrollmentStateService
         return DB::transaction(function () use ($order, $gatewayTransactionId): Enrollment {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()
+                ->with(['workshop', 'variant'])
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
@@ -47,6 +48,23 @@ class EnrollmentStateService
 
             if ($existing !== null) {
                 return $existing;
+            }
+
+            if ($lockedOrder->workshop->isRecordedSeminar()) {
+                $now = now();
+                $days = $lockedOrder->variant?->access_days ?? $lockedOrder->workshop->recording_access_days;
+
+                return Enrollment::query()->create([
+                    'user_id' => $lockedOrder->user_id,
+                    'child_name' => $lockedOrder->child_name,
+                    'child_age' => $lockedOrder->child_age,
+                    'workshop_id' => $lockedOrder->workshop_id,
+                    'workshop_variant_id' => $lockedOrder->workshop_variant_id,
+                    'order_id' => $lockedOrder->id,
+                    'onboarding_stage' => OnboardingStage::GroupAssigned,
+                    'group_assigned_at' => $now,
+                    'recording_expires_at' => $now->copy()->addDays($days),
+                ]);
             }
 
             return Enrollment::query()->create([
@@ -183,7 +201,7 @@ class EnrollmentStateService
             return false;
         }
 
-        if (! $material->isVisibleToGroup($enrollment->workshop_group_id)) {
+        if (! $enrollment->workshop->isRecordedSeminar() && ! $material->isVisibleToGroup($enrollment->workshop_group_id)) {
             return false;
         }
 

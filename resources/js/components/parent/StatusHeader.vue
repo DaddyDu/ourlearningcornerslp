@@ -44,7 +44,13 @@ defineEmits<{
 
             <div class="mt-3">
                 <span
-                    v-if="enrollment.screening_status === 'required'"
+                    v-if="enrollment.is_recorded_seminar"
+                    class="inline-flex items-center rounded-full bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4]"
+                >
+                    Not Required
+                </span>
+                <span
+                    v-else-if="enrollment.screening_status === 'required'"
                     class="inline-flex items-center rounded-full bg-[#FDF2F7] px-3 py-1 text-xs font-semibold text-[#E93578]"
                 >
                     Required
@@ -63,8 +69,14 @@ defineEmits<{
                 </span>
             </div>
 
+            <p
+                v-if="enrollment.is_recorded_seminar"
+                class="mt-2.5 text-xs text-[#475569]"
+            >
+                Instant access granted upon payment.
+            </p>
             <button
-                v-if="enrollment.screening_status === 'required'"
+                v-else-if="enrollment.screening_status === 'required'"
                 type="button"
                 class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
                 @click="$emit('openScreening')"
@@ -87,12 +99,22 @@ defineEmits<{
         <div class="rounded-2xl border border-[#DCE7F0] bg-white p-5 shadow-xs">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold tracking-wider text-[#64748B] uppercase">
-                    Your Assigned Group
+                    {{ enrollment.is_recorded_seminar ? 'Access Type' : 'Your Assigned Group' }}
                 </span>
                 <Users class="h-4 w-4 text-[#0EA5A4]" />
             </div>
 
-            <div v-if="enrollment.assigned_group" class="mt-3">
+            <div v-if="enrollment.is_recorded_seminar" class="mt-3">
+                <span
+                    class="inline-flex items-center rounded-full bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4]"
+                >
+                    Self-Paced Access
+                </span>
+                <p class="mt-2.5 text-xs text-[#475569]">
+                    No cohort group required for recorded seminars.
+                </p>
+            </div>
+            <div v-else-if="enrollment.assigned_group" class="mt-3">
                 <span
                     class="inline-flex items-center rounded-full bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4]"
                 >

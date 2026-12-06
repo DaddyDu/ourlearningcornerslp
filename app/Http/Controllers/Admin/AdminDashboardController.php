@@ -180,44 +180,78 @@ class AdminDashboardController extends Controller
                 'has_enrollment' => $order->enrollment !== null,
             ]);
 
+        $requestedWorkshopId = $request->integer('workshop_id');
         $requestedSessionId = $request->integer('session_id');
+
         /** @var WorkshopSession|null $selectedSession */
         $selectedSession = $requestedSessionId > 0
             ? WorkshopSession::query()->find($requestedSessionId)
-            : $workshops->first()?->sessions->first();
+            : null;
 
-        $sessionParticipants = $selectedSession !== null
-            ? Enrollment::query()
+        /** @var Workshop|null $selectedWorkshop */
+        $selectedWorkshop = $requestedWorkshopId > 0
+            ? $workshops->firstWhere('id', $requestedWorkshopId)
+            : ($selectedSession !== null
+                ? $workshops->firstWhere('id', $selectedSession->workshop_id)
+                : $workshops->first());
+
+        if ($selectedSession === null && $selectedWorkshop !== null && ! $selectedWorkshop->isRecordedSeminar()) {
+            $selectedSession = $selectedWorkshop->sessions->first();
+        }
+
+        $isRecordedOverview = $selectedWorkshop !== null && $selectedWorkshop->isRecordedSeminar();
+
+        if ($isRecordedOverview) {
+            $sessionParticipants = Enrollment::query()
                 ->with(['user', 'workshop', 'group', 'screeningResponse'])
-                ->where('workshop_id', $selectedSession->workshop_id)
-                ->when(
-                    $selectedSession->workshop_group_id !== null,
-                    fn ($query) => $query->where('workshop_group_id', $selectedSession->workshop_group_id),
-                    fn ($query) => $query->where('onboarding_stage', OnboardingStage::GroupAssigned),
-                )
+                ->where('workshop_id', $selectedWorkshop->id)
                 ->latest()
                 ->paginate(10, ['*'], 'session_participants_page')
                 ->withQueryString()
-                ->through($formatEnrollment)
-            : Enrollment::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_participants_page');
+                ->through($formatEnrollment);
 
-        $sessionMaterials = $selectedSession !== null
-            ? LearningMaterial::query()
+            $sessionMaterials = LearningMaterial::query()
                 ->with(['workshop', 'group'])
                 ->withCount('savedResources')
-                ->where('workshop_id', $selectedSession->workshop_id)
-                ->when(
-                    $selectedSession->workshop_group_id !== null,
-                    fn ($query) => $query->where(function ($sub) use ($selectedSession): void {
-                        $sub->whereNull('workshop_group_id')
-                            ->orWhere('workshop_group_id', $selectedSession->workshop_group_id);
-                    }),
-                )
+                ->where('workshop_id', $selectedWorkshop->id)
                 ->latest()
                 ->paginate(10, ['*'], 'session_materials_page')
                 ->withQueryString()
-                ->through($formatMaterial)
-            : LearningMaterial::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_materials_page');
+                ->through($formatMaterial);
+        } else {
+            $sessionParticipants = $selectedSession !== null
+                ? Enrollment::query()
+                    ->with(['user', 'workshop', 'group', 'screeningResponse'])
+                    ->where('workshop_id', $selectedSession->workshop_id)
+                    ->when(
+                        $selectedSession->workshop_group_id !== null,
+                        fn ($query) => $query->where('workshop_group_id', $selectedSession->workshop_group_id),
+                        fn ($query) => $query->where('onboarding_stage', OnboardingStage::GroupAssigned),
+                    )
+                    ->latest()
+                    ->paginate(10, ['*'], 'session_participants_page')
+                    ->withQueryString()
+                    ->through($formatEnrollment)
+                : Enrollment::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_participants_page');
+
+            $sessionMaterials = $selectedSession !== null
+                ? LearningMaterial::query()
+                    ->with(['workshop', 'group'])
+                    ->withCount('savedResources')
+                    ->where('workshop_id', $selectedSession->workshop_id)
+                    ->when(
+                        $selectedSession->workshop_group_id !== null,
+                        fn ($query) => $query->where(function ($sub) use ($selectedSession): void {
+                            $sub->whereNull('workshop_group_id')
+                                ->orWhere('workshop_group_id', $selectedSession->workshop_group_id);
+                        }),
+                    )
+                    ->latest()
+                    ->paginate(10, ['*'], 'session_materials_page')
+                    ->withQueryString()
+                    ->through($formatMaterial)
+                : LearningMaterial::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_materials_page');
+        }
 
         /** @var User $currentUser */
         $currentUser = $request->user();
@@ -335,6 +369,7 @@ class AdminDashboardController extends Controller
             'users' => $users,
             'activity_logs' => $activityLogs,
             'session_overview' => [
+                'workshop_id' => $selectedWorkshop?->id,
                 'session_id' => $selectedSession?->id,
                 'participants' => $sessionParticipants,
                 'materials' => $sessionMaterials,
@@ -353,6 +388,7 @@ class AdminDashboardController extends Controller
                 'log_search' => $logSearch,
                 'log_module' => $logModuleFilter,
                 'log_action' => $logActionFilter,
+                'workshop_id' => $selectedWorkshop?->id,
                 'session_id' => $selectedSession?->id,
             ],
             'workshops' => $workshops->map(fn (Workshop $workshop): array => [

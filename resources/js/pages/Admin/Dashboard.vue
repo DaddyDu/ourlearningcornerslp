@@ -135,6 +135,7 @@ function visitDashboard(overrides: Record<string, string | number | null | undef
         log_search: props.filters.log_search,
         log_module: props.filters.log_module,
         log_action: props.filters.log_action,
+        ...(props.filters.workshop_id ? { workshop_id: props.filters.workshop_id } : {}),
         ...(props.filters.session_id ? { session_id: props.filters.session_id } : {}),
         ...overrides,
     };

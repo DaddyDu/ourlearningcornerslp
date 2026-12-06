@@ -45,6 +45,19 @@ class Workshop extends Model
     use HasFactory;
 
     /**
+     * @var list<string>
+     */
+    public const RECORDED_CATEGORIES = [
+        'Individual Recorded Seminars',
+        'Recorded Seminars Bundle',
+    ];
+
+    public function isRecordedSeminar(): bool
+    {
+        return in_array($this->category, self::RECORDED_CATEGORIES, true);
+    }
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [
