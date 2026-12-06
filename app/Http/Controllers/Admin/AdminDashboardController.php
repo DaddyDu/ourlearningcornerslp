@@ -6,6 +6,7 @@ use App\Enums\OnboardingStage;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
+use App\Models\FreeResource;
 use App\Models\LearningMaterial;
 use App\Models\Order;
 use App\Models\ScreeningQuestion;
@@ -311,6 +312,32 @@ class AdminDashboardController extends Controller
                 ])
             : User::query()->whereRaw('1 = 0')->paginate(15, ['*'], 'parents_page');
 
+        $freeResources = $currentUser->hasAdminPermission('materials', 'read')
+            ? FreeResource::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (FreeResource $resource): array => [
+                    'id' => $resource->id,
+                    'type' => $resource->type,
+                    'title' => $resource->title,
+                    'description' => $resource->description,
+                    'file_path' => $resource->file_path,
+                    'external_url' => $resource->external_url,
+                    'button_label' => $resource->button_label,
+                    'is_published' => $resource->is_published,
+                    'sort_order' => $resource->sort_order,
+                    'stream_url' => $resource->file_path !== null
+                        ? route('free-resources.file', ['freeResource' => $resource, 'inline' => 1])
+                        : null,
+                    'download_url' => $resource->file_path !== null
+                        ? route('free-resources.file', $resource)
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
         $logSearch = $request->string('log_search')->trim()->toString();
         $logModuleFilter = $request->string('log_module', 'all')->toString();
         $logActionFilter = $request->string('log_action', 'all')->toString();
@@ -364,6 +391,7 @@ class AdminDashboardController extends Controller
             'enrollments' => $enrollments,
             'pending_reviews_preview' => $pendingReviewsPreview,
             'materials' => $materials,
+            'free_resources' => $freeResources,
             'orders' => $orders,
             'parent_accounts' => $parentAccounts,
             'users' => $users,

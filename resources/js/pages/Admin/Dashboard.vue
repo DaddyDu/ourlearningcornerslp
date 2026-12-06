@@ -43,6 +43,7 @@ import type {
     AdminDatabaseTableItem,
     AdminEnrollmentItem,
     AdminFilters,
+    AdminFreeResourceItem,
     AdminGroupItem,
     AdminKpis,
     AdminMaterialItem,
@@ -65,6 +66,7 @@ const props = defineProps<{
     pending_reviews_preview: AdminEnrollmentItem[];
     workshops: AdminWorkshopItem[];
     materials: PaginatedData<AdminMaterialItem>;
+    free_resources: AdminFreeResourceItem[];
     orders: PaginatedData<AdminOrderItem>;
     parent_accounts: PaginatedData<AdminParentAccessItem>;
     users: PaginatedData<AdminUserItem>;
@@ -545,6 +547,7 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             v-else-if="activeTab === 'materials'"
             :workshops="workshops"
             :materials="materials"
+            :free-resources="free_resources"
             :permissions="permissions.materials"
             :initial-workshop-filter="filters.material_workshop"
             :initial-search="filters.material_search"

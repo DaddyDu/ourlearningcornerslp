@@ -4,6 +4,7 @@ import { Menu, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import logo from '../../../assets/icons/logo.png';
 import { dashboard, home, login } from '@/routes';
+import { index as freeResources } from '@/routes/free-resources';
 
 defineProps<{
     onEnrollClick?: () => void;
@@ -14,12 +15,12 @@ const user = computed(() => page.props.auth?.user ?? null);
 const mobileMenuOpen = ref(false);
 
 const navLinks = [
-    { label: 'Workshops', href: '#workshops' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'About Teacher Jacq', href: '#about' },
-    { label: 'Gallery', href: '#workshop-gallery' },
-    { label: 'FAQs', href: '#faqs' },
-    { label: 'Contact', href: '#contact' },
+    { label: 'Workshops', href: '/#workshops' },
+    { label: 'How It Works', href: '/#how-it-works' },
+    { label: 'About Teacher Jacq', href: '/#about' },
+    { label: 'Gallery', href: '/#workshop-gallery' },
+    { label: 'FAQs', href: '/#faqs' },
+    { label: 'Contact', href: '/#contact' },
 ];
 </script>
 
@@ -40,7 +41,7 @@ const navLinks = [
 
             <nav
                 aria-label="Primary navigation"
-                class="hidden items-center gap-6 lg:flex"
+                class="hidden items-center gap-5 lg:flex"
             >
                 <a
                     v-for="item in navLinks"
@@ -50,6 +51,12 @@ const navLinks = [
                 >
                     {{ item.label }}
                 </a>
+                <Link
+                    :href="freeResources()"
+                    class="text-sm font-semibold text-[#0EA5A4] transition hover:text-[#0B8382]"
+                >
+                    Free Resources
+                </Link>
             </nav>
 
             <div class="hidden items-center gap-3 lg:flex">
@@ -69,7 +76,7 @@ const navLinks = [
                 </Link>
 
                 <a
-                    href="#workshops"
+                    href="/#workshops"
                     class="rounded-full bg-[#E93578] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
                 >
                     Enroll Now
@@ -101,6 +108,13 @@ const navLinks = [
                 >
                     {{ item.label }}
                 </a>
+                <Link
+                    :href="freeResources()"
+                    class="rounded-lg px-2 py-1.5 text-sm font-semibold text-[#0EA5A4] hover:bg-[#E6F7F7]"
+                    @click="mobileMenuOpen = false"
+                >
+                    Free Resources
+                </Link>
                 <div class="mt-2 flex flex-col gap-2 border-t border-[#E2ECF4] pt-3">
                     <Link
                         v-if="user"
@@ -117,7 +131,7 @@ const navLinks = [
                         Parent Login
                     </Link>
                     <a
-                        href="#workshops"
+                        href="/#workshops"
                         class="rounded-full bg-[#E93578] px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-[#D42667]"
                         @click="mobileMenuOpen = false"
                     >

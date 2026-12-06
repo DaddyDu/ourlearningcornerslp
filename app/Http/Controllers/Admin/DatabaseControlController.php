@@ -29,6 +29,7 @@ class DatabaseControlController extends Controller
             'workshops' => ['label' => 'Workshops', 'description' => 'Workshop catalog programs and pricing'],
             'parent_users' => ['label' => 'Users (Non-Admin / Parents)', 'description' => 'Parent/customer accounts only — admin and co-admin accounts are preserved'],
             'learning_materials' => ['label' => 'Learning Materials', 'description' => 'Handouts, resource links, and recordings'],
+            'free_resources' => ['label' => 'Free Resources', 'description' => 'Public free seminars, printables, and professional support links'],
             'saved_resources' => ['label' => 'Saved Resources', 'description' => 'Parent bookmarked materials'],
             'faqs' => ['label' => 'FAQs', 'description' => 'Published frequently asked questions'],
             'testimonials' => ['label' => 'Testimonials', 'description' => 'Published family testimonials'],
