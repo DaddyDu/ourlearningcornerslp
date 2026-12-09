@@ -106,7 +106,30 @@ function submit(): void {
                             <p class="text-xs font-semibold text-[#64748B]">
                                 {{ answer.question_text }}
                             </p>
-                            <p class="mt-1 text-sm font-medium text-[#1A3668]">
+                            <div v-if="answer.field_type === 'file' && answer.file_url" class="mt-2 space-y-2">
+                                <video
+                                    v-if="answer.is_video"
+                                    :src="answer.file_url"
+                                    controls
+                                    playsinline
+                                    class="max-h-64 w-full rounded-xl bg-black"
+                                />
+                                <img
+                                    v-else-if="answer.is_image"
+                                    :src="answer.file_url"
+                                    :alt="answer.question_text"
+                                    class="max-h-64 w-auto rounded-xl border border-[#DCE7F0] object-contain"
+                                />
+                                <a
+                                    :href="answer.file_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1 text-xs font-semibold text-[#0EA5A4] hover:underline"
+                                >
+                                    Open uploaded file in new tab
+                                </a>
+                            </div>
+                            <p v-else class="mt-1 text-sm font-medium text-[#1A3668]">
                                 {{ answer.value || '—' }}
                             </p>
                         </div>
@@ -119,8 +142,15 @@ function submit(): void {
                     </p>
                 </div>
 
+                <div
+                    v-if="enrollment.is_recorded_seminar"
+                    class="mt-6 rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7]/70 p-4 text-xs text-[#0EA5A4]"
+                >
+                    This is a recorded seminar enrollment. The parent is automatically enrolled with immediate access upon payment—no group assignment is required.
+                </div>
+
                 <form
-                    v-if="enrollment.onboarding_stage >= 2 && canAssign !== false"
+                    v-else-if="enrollment.onboarding_stage >= 2 && canAssign !== false"
                     class="mt-6 space-y-4 border-t border-[#DCE7F0] pt-5"
                     @submit.prevent="submit"
                 >

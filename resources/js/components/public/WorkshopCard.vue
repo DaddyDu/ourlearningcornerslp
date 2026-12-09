@@ -1,16 +1,47 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ArrowRight, CalendarClock, PlayCircle, Users } from '@lucide/vue';
+import { ArrowRight, CalendarClock, PlayCircle, Sparkles, Users } from '@lucide/vue';
+import { computed } from 'vue';
 import { show as checkoutShow } from '@/routes/checkout';
 import type { PublicWorkshop } from '@/types/workshop';
 
-defineProps<{
+const props = defineProps<{
     workshop: PublicWorkshop;
 }>();
 
 defineEmits<{
     enroll: [workshop: PublicWorkshop];
 }>();
+
+const discountHighlight = computed(() => {
+    const discounted = (props.workshop.variants ?? []).filter(
+        (v) => v.discounted_price !== null && v.discounted_price < v.price,
+    );
+
+    if (discounted.length === 0) {
+        return null;
+    }
+
+    const lowest = discounted.reduce((best, current) => {
+        const bestEff = best.discounted_price ?? best.price;
+        const currEff = current.discounted_price ?? current.price;
+
+        return currEff < bestEff ? current : best;
+    });
+
+    const original = lowest.price;
+    const sale = lowest.discounted_price ?? lowest.price;
+    const maxPercent = Math.max(
+        ...discounted.map((v) => Math.round(((v.price - (v.discounted_price ?? v.price)) / v.price) * 100)),
+    );
+
+    return {
+        original,
+        sale,
+        percent: maxPercent,
+        savings: original - sale,
+    };
+});
 
 function formatPeso(amount: number): string {
     return new Intl.NumberFormat('en-PH', {
@@ -23,9 +54,28 @@ function formatPeso(amount: number): string {
 
 <template>
     <article
-        class="group flex h-full flex-col justify-between rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0EA5A4]/50 hover:shadow-md"
+        class="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+        :class="
+            discountHighlight
+                ? 'border-[#FBCFE8] hover:border-[#E93578]/60'
+                : 'border-[#DCE7F0] hover:border-[#0EA5A4]/50'
+        "
     >
         <div>
+            <!-- Discount Promo Banner -->
+            <div
+                v-if="discountHighlight"
+                class="-mx-6 -mt-6 mb-5 flex items-center justify-between gap-2 bg-gradient-to-r from-[#E93578] to-[#F43F5E] px-5 py-2 text-xs font-bold text-white"
+            >
+                <span class="inline-flex items-center gap-1.5">
+                    <Sparkles class="h-3.5 w-3.5" />
+                    <span>Special Offer · Save {{ discountHighlight.percent }}%</span>
+                </span>
+                <span class="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+                    {{ formatPeso(discountHighlight.savings) }} OFF
+                </span>
+            </div>
+
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <span
                     class="inline-flex items-center rounded-full bg-[#E6F7F7] px-3 py-1 text-xs font-semibold text-[#0EA5A4]"
@@ -66,7 +116,15 @@ function formatPeso(amount: number): string {
                 <p class="text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">
                     {{ (workshop.variants?.length ?? 0) > 1 ? 'Starting At' : 'Program Fee' }}
                 </p>
-                <p class="text-2xl font-extrabold tracking-tight text-[#1A3668]">
+                <div v-if="discountHighlight" class="flex items-baseline gap-2">
+                    <p class="text-2xl font-extrabold tracking-tight text-[#E93578]">
+                        {{ formatPeso(workshop.price) }}
+                    </p>
+                    <span class="text-xs font-semibold text-[#94A3B8] line-through">
+                        {{ formatPeso(discountHighlight.original) }}
+                    </span>
+                </div>
+                <p v-else class="text-2xl font-extrabold tracking-tight text-[#1A3668]">
                     {{ formatPeso(workshop.price) }}
                 </p>
             </div>

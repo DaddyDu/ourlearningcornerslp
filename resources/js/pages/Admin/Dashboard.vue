@@ -499,7 +499,11 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
                                     </span>
                                 </td>
                                 <td class="px-5 py-3.5 text-xs font-medium text-[#0EA5A4]">
-                                    {{ item.group_name ?? 'Not assigned' }}
+                                    {{
+                                        item.is_recorded_seminar
+                                            ? 'Auto-Enrolled (Recorded)'
+                                            : (item.group_name ?? 'Not assigned')
+                                    }}
                                 </td>
                                 <td class="px-5 py-3.5 text-right">
                                     <button

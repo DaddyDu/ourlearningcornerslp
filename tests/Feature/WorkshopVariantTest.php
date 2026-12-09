@@ -155,3 +155,126 @@ test('admin can copy pricing variants from another workshop', function () {
     expect($targetWorkshop->variants()->count())->toBe(2)
         ->and((float) $targetWorkshop->fresh()->price)->toBe(1100.0);
 });
+
+test('recorded seminar orders auto-unlock materials and recordings without admin group assignment', function () {
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create([
+        'category' => 'Individual Recorded Seminars',
+        'recording_access_days' => 30,
+    ]);
+    $variant = WorkshopVariant::query()->create([
+        'workshop_id' => $workshop->id,
+        'name' => '2 Weeks Access',
+        'price' => 1100,
+        'access_days' => 14,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $material = LearningMaterial::query()->create([
+        'workshop_id' => $workshop->id,
+        'type' => LearningMaterialType::Recording,
+        'title' => 'Recorded Seminar Replay',
+        'external_url' => 'https://example.com/replay',
+        'is_published' => true,
+    ]);
+
+    $order = Order::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'workshop_variant_id' => $variant->id,
+        'amount' => 1100,
+    ]);
+
+    $service = app(EnrollmentStateService::class);
+    $enrollment = $service->provisionFromOrder($order, 'TXN-REC-1');
+
+    expect($enrollment->onboarding_stage)->toBe(OnboardingStage::GroupAssigned)
+        ->and($enrollment->workshop_group_id)->toBeNull()
+        ->and($enrollment->group_assigned_at)->not->toBeNull()
+        ->and($enrollment->recording_expires_at)->not->toBeNull()
+        ->and($service->canAccessMaterial($enrollment, $material))->toBeTrue();
+});
+
+test('admin dashboard loads participants and materials for recorded seminars without selecting a session', function () {
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create(['name' => 'Recorded Learner']);
+
+    $recordedWorkshop = Workshop::factory()->create([
+        'title' => 'Bundle Replay Seminar',
+        'category' => 'Recorded Seminars Bundle',
+    ]);
+
+    LearningMaterial::query()->create([
+        'workshop_id' => $recordedWorkshop->id,
+        'type' => LearningMaterialType::Handout,
+        'title' => 'Bundle Handout PDF',
+        'external_url' => 'https://example.com/handout.pdf',
+        'is_published' => true,
+    ]);
+
+    $order = Order::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $recordedWorkshop->id,
+    ]);
+    app(EnrollmentStateService::class)->provisionFromOrder($order, 'TXN-REC-2');
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard', ['workshop_id' => $recordedWorkshop->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('session_overview.workshop_id', $recordedWorkshop->id)
+            ->where('session_overview.session_id', null)
+            ->has('session_overview.participants.data', 1)
+            ->has('session_overview.materials.data', 1));
+});
+
+test('pricing variant discounted price is validated, synced to base price, and charged at checkout', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create(['price' => 2000]);
+
+    // Discounted price must be strictly less than original price
+    $this->actingAs($admin)
+        ->post(route('admin.variants.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => 'Promo Tier',
+            'price' => 1500,
+            'discounted_price' => 1600,
+            'access_days' => 30,
+        ])
+        ->assertSessionHasErrors('discounted_price');
+
+    $this->actingAs($admin)
+        ->post(route('admin.variants.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => 'Promo Tier',
+            'price' => 1500,
+            'discounted_price' => 1100,
+            'access_days' => 30,
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $variant = WorkshopVariant::query()->where('workshop_id', $workshop->id)->firstOrFail();
+
+    expect((float) $workshop->fresh()->price)->toBe(1100.0)
+        ->and($variant->effectivePrice())->toBe(1100.0);
+
+    $this->post(route('checkout.store'), [
+        'workshop_id' => $workshop->id,
+        'workshop_variant_id' => $variant->id,
+        'payment_method' => 'gcash',
+        'name' => 'Discount Buyer',
+        'email' => 'discount@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ])->assertRedirect();
+
+    $order = Order::query()->where('workshop_variant_id', $variant->id)->firstOrFail();
+
+    expect((float) $order->amount)->toBe(1100.0);
+});

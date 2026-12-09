@@ -175,7 +175,15 @@ function formatPeso(amount: number): string {
                                 <span class="text-xs font-bold text-[#1A3668]">
                                     {{ variant.name }}
                                 </span>
-                                <span class="mt-1 text-xl font-extrabold text-[#1A3668]">
+                                <div v-if="variant.discounted_price !== null && variant.discounted_price < variant.price" class="mt-1 flex flex-col items-center">
+                                    <span class="text-xs font-medium text-[#94A3B8] line-through">
+                                        {{ formatPeso(variant.price) }}
+                                    </span>
+                                    <span class="text-xl font-extrabold text-[#E93578]">
+                                        {{ formatPeso(variant.discounted_price) }}
+                                    </span>
+                                </div>
+                                <span v-else class="mt-1 text-xl font-extrabold text-[#1A3668]">
                                     {{ formatPeso(variant.price) }}
                                 </span>
                                 <span v-if="variant.description" class="mt-1.5 text-[11px] leading-relaxed text-[#64748B]">
