@@ -9,6 +9,7 @@ export interface PublicWorkshopVariant {
     name: string;
     description: string | null;
     price: number;
+    discounted_price: number | null;
     access_days: number;
 }
 

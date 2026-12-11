@@ -86,14 +86,9 @@ function onToggleSave(): void {
                 </button>
 
                 <a
-                    v-if="material.download_url"
+                    v-if="material.download_url && !material.is_video"
                     :href="material.download_url"
-                    class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition"
-                    :class="
-                        material.is_video && material.stream_url
-                            ? 'border border-[#C9D8D3] bg-[#E7F1EE]/60 text-[#2F6F65] hover:bg-[#E7F1EE]'
-                            : 'bg-[#2F6F65] text-white hover:bg-[#24584F]'
-                    "
+                    class="inline-flex items-center gap-1.5 rounded-full bg-[#2F6F65] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#24584F]"
                 >
                     <Download class="h-3.5 w-3.5" />
                     <span>Download File</span>

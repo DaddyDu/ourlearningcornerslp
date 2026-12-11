@@ -8,4 +8,6 @@ enum ScreeningFieldType: string
     case Textarea = 'textarea';
     case Select = 'select';
     case Radio = 'radio';
+    case Checkbox = 'checkbox';
+    case File = 'file';
 }

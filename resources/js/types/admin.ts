@@ -80,10 +80,12 @@ export interface AdminFilters {
     log_search: string;
     log_module: string;
     log_action: string;
+    workshop_id?: number | null;
     session_id: number | null;
 }
 
 export interface AdminSessionOverview {
+    workshop_id?: number | null;
     session_id: number | null;
     participants: PaginatedData<AdminEnrollmentItem>;
     materials: PaginatedData<AdminMaterialItem>;
@@ -104,12 +106,17 @@ export interface AdminKpis {
 export interface AdminEnrollmentAnswer {
     question_id: number;
     question_text: string;
+    field_type?: string;
     value: string;
+    file_url?: string | null;
+    is_video?: boolean;
+    is_image?: boolean;
 }
 
 export interface AdminEnrollmentItem {
     id: number;
     onboarding_stage: 1 | 2 | 3;
+    is_recorded_seminar?: boolean;
     user_name: string;
     user_email: string;
     user_phone: string | null;
@@ -154,7 +161,7 @@ export interface AdminQuestionItem {
     id: number;
     workshop_id: number;
     question_text: string;
-    field_type: 'text' | 'textarea' | 'select' | 'radio';
+    field_type: 'text' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file';
     options: string[];
     is_required: boolean;
     sort_order: number;
@@ -166,6 +173,7 @@ export interface AdminVariantItem {
     name: string;
     description: string | null;
     price: number;
+    discounted_price: number | null;
     access_days: number;
     is_active: boolean;
     sort_order: number;

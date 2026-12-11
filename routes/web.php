@@ -45,6 +45,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/enrollments/{enrollment}/assign-group', [EnrollmentReviewController::class, 'assignGroup'])
             ->middleware('admin.permission:reviews,update')
             ->name('enrollments.assign');
+        Route::get('/enrollments/{enrollment}/screening-file/{questionId}', [EnrollmentReviewController::class, 'screeningFile'])
+            ->middleware('admin.permission:reviews,read')
+            ->name('enrollments.screening-file');
 
         Route::post('/workshops', [WorkshopManagementController::class, 'storeWorkshop'])
             ->middleware('admin.permission:workshops,write')

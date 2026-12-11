@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $description
  * @property string $price
+ * @property string|null $discounted_price
  * @property int $access_days
  * @property bool $is_active
  * @property int $sort_order
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
     'name',
     'description',
     'price',
+    'discounted_price',
     'access_days',
     'is_active',
     'sort_order',
@@ -48,10 +50,20 @@ class WorkshopVariant extends Model
     {
         return [
             'price' => 'decimal:2',
+            'discounted_price' => 'decimal:2',
             'access_days' => 'integer',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function effectivePrice(): float
+    {
+        if ($this->discounted_price !== null && (float) $this->discounted_price < (float) $this->price) {
+            return (float) $this->discounted_price;
+        }
+
+        return (float) $this->price;
     }
 
     /**

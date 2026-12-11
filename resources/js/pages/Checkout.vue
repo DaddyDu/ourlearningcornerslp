@@ -38,7 +38,14 @@ const selectedVariant = computed(() =>
     variants.value.find((v) => v.id === form.workshop_variant_id) ?? variants.value[0] ?? null,
 );
 
-const activePrice = computed(() => selectedVariant.value?.price ?? props.workshop.price);
+const activePrice = computed(() => {
+    const v = selectedVariant.value;
+    if (v) {
+        return v.discounted_price !== null && v.discounted_price < v.price ? v.discounted_price : v.price;
+    }
+
+    return props.workshop.price;
+});
 const activeAccessDays = computed(() => selectedVariant.value?.access_days ?? props.workshop.recording_access_days);
 
 function submit(): void {
@@ -155,7 +162,15 @@ function formatPeso(amount: number): string {
                                         <span class="text-xs font-bold text-[#1A3668]">
                                             {{ variant.name }}
                                         </span>
-                                        <span class="mt-1 text-xl font-extrabold text-[#1A3668]">
+                                        <div v-if="variant.discounted_price !== null && variant.discounted_price < variant.price" class="mt-1 flex flex-col items-center">
+                                            <span class="text-xs font-medium text-[#94A3B8] line-through">
+                                                {{ formatPeso(variant.price) }}
+                                            </span>
+                                            <span class="text-xl font-extrabold text-[#E93578]">
+                                                {{ formatPeso(variant.discounted_price) }}
+                                            </span>
+                                        </div>
+                                        <span v-else class="mt-1 text-xl font-extrabold text-[#1A3668]">
                                             {{ formatPeso(variant.price) }}
                                         </span>
                                         <span v-if="variant.description" class="mt-1.5 text-[11px] leading-relaxed text-[#64748B]">
@@ -420,7 +435,15 @@ function formatPeso(amount: number): string {
                             </div>
                             <div class="flex justify-between border-t border-[#E2ECF4] pt-2 text-base font-bold text-[#1A3668]">
                                 <span>Total</span>
-                                <span>{{ formatPeso(activePrice) }}</span>
+                                <span class="flex items-center gap-2">
+                                    <span
+                                        v-if="selectedVariant && selectedVariant.discounted_price !== null && selectedVariant.discounted_price < selectedVariant.price"
+                                        class="text-xs font-medium text-[#94A3B8] line-through"
+                                    >
+                                        {{ formatPeso(selectedVariant.price) }}
+                                    </span>
+                                    <span>{{ formatPeso(activePrice) }}</span>
+                                </span>
                             </div>
                         </div>
 

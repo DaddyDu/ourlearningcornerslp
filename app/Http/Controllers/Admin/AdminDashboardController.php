@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OnboardingStage;
+use App\Enums\ScreeningFieldType;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
@@ -46,13 +47,23 @@ class AdminDashboardController extends Controller
 
         $formatEnrollment = function (Enrollment $enrollment) use ($questionsById): array {
             $answers = collect($enrollment->screeningResponse->answers ?? [])
-                ->map(function (array $answer) use ($questionsById): array {
-                    $question = $questionsById->get((int) $answer['question_id']);
+                ->map(function (array $answer) use ($enrollment, $questionsById): array {
+                    $questionId = (int) $answer['question_id'];
+                    $question = $questionsById->get($questionId);
+                    $value = (string) $answer['value'];
+                    $isFile = $question?->field_type === ScreeningFieldType::File && $value !== '';
+                    $extension = $isFile ? strtolower(pathinfo($value, PATHINFO_EXTENSION)) : '';
 
                     return [
-                        'question_id' => (int) $answer['question_id'],
-                        'question_text' => $question !== null ? $question->question_text : "Question #{$answer['question_id']}",
-                        'value' => (string) $answer['value'],
+                        'question_id' => $questionId,
+                        'question_text' => $question !== null ? $question->question_text : "Question #{$questionId}",
+                        'field_type' => $question?->field_type->value ?? 'text',
+                        'value' => $value,
+                        'file_url' => $isFile
+                            ? route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $questionId])
+                            : null,
+                        'is_video' => $isFile && in_array($extension, ['mp4', 'webm', 'mov', 'm4v', 'ogg', 'ogv'], true),
+                        'is_image' => $isFile && in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true),
                     ];
                 })
                 ->values()
@@ -61,6 +72,7 @@ class AdminDashboardController extends Controller
             return [
                 'id' => $enrollment->id,
                 'onboarding_stage' => $enrollment->onboarding_stage->value,
+                'is_recorded_seminar' => $enrollment->workshop->isRecordedSeminar(),
                 'user_name' => $enrollment->user->name,
                 'user_email' => $enrollment->user->email,
                 'user_phone' => $enrollment->user->phone,
@@ -373,6 +385,7 @@ class AdminDashboardController extends Controller
                     'name' => $variant->name,
                     'description' => $variant->description,
                     'price' => (float) $variant->price,
+                    'discounted_price' => $variant->discounted_price !== null ? (float) $variant->discounted_price : null,
                     'access_days' => $variant->access_days,
                     'is_active' => $variant->is_active,
                     'sort_order' => $variant->sort_order,

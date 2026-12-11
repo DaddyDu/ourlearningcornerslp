@@ -557,3 +557,96 @@ test('scheduling and updating a workshop session treats naive datetime-local inp
     expect($session->starts_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T10:30')
         ->and($session->ends_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T12:00');
 });
+
+test('admin can create checkbox screening questions and parents can select multiple options', function () {
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Which communication supports are you interested in?',
+            'field_type' => 'checkbox',
+            'options' => ['Play routines', 'Mealtime cues', 'Visual schedules'],
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $question = ScreeningQuestion::query()->where('workshop_id', $workshop->id)->firstOrFail();
+
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->post(route('enrollments.screening.store', $enrollment), [
+            'answers' => [
+                ['question_id' => $question->id, 'value' => 'Play routines, Visual schedules'],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect($enrollment->fresh()->onboarding_stage)->toBe(OnboardingStage::UnderReview)
+        ->and($enrollment->fresh()->screeningResponse?->answers[0]['value'])->toBe('Play routines, Visual schedules');
+});
+
+test('admin can create video or image upload screening questions and view submitted files', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Upload a short play video of your child',
+            'field_type' => 'file',
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $question = ScreeningQuestion::query()->where('workshop_id', $workshop->id)->firstOrFail();
+
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->post(route('enrollments.screening.store', $enrollment), [
+            'answers' => [
+                [
+                    'question_id' => $question->id,
+                    'value' => '',
+                    'file' => UploadedFile::fake()->create('play-clip.mp4', 512, 'video/mp4'),
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $storedPath = $enrollment->fresh()->screeningResponse?->answers[0]['value'];
+
+    expect($storedPath)->toStartWith("screening-responses/{$enrollment->id}/");
+    Storage::disk('local')->assertExists($storedPath);
+
+    $this->actingAs($admin)
+        ->get(route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $question->id]))
+        ->assertOk();
+});

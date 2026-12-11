@@ -45,11 +45,12 @@ class HomeController extends Controller
                     'name' => $variant->name,
                     'description' => $variant->description,
                     'price' => (float) $variant->price,
+                    'discounted_price' => $variant->discounted_price !== null ? (float) $variant->discounted_price : null,
                     'access_days' => $variant->access_days,
                 ])->values()->all();
 
                 $minVariantPrice = $workshop->variants->isNotEmpty()
-                    ? (float) $workshop->variants->min('price')
+                    ? (float) $workshop->variants->map(fn (WorkshopVariant $variant): float => $variant->effectivePrice())->min()
                     : (float) $workshop->price;
 
                 $sessionLines = $workshop->sessions

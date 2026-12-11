@@ -33,6 +33,12 @@ class SubmitScreeningRequest extends FormRequest
             'answers' => ['required', 'array', 'min:1'],
             'answers.*.question_id' => ['required', 'integer', 'distinct'],
             'answers.*.value' => ['nullable', 'string', 'max:5000'],
+            'answers.*.file' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,gif,webp,mp4,mov,webm,m4v,ogg,ogv',
+                'max:524288',
+            ],
         ];
     }
 
@@ -61,7 +67,13 @@ class SubmitScreeningRequest extends FormRequest
 
                 /** @var array<int, array{question_id: int|string, value: string|null}> $submitted */
                 $submitted = $this->input('answers', []);
-                $answersByQuestionId = collect($submitted)->keyBy(fn (array $item): int => (int) $item['question_id']);
+                $answersByQuestionId = collect($submitted)
+                    ->mapWithKeys(fn (array $item, int $index): array => [
+                        (int) $item['question_id'] => [
+                            'index' => $index,
+                            'value' => $item['value'] ?? '',
+                        ],
+                    ]);
 
                 foreach ($answersByQuestionId as $questionId => $answer) {
                     if (! $questions->has($questionId)) {
@@ -73,6 +85,18 @@ class SubmitScreeningRequest extends FormRequest
                 foreach ($questions as $question) {
                     $answer = $answersByQuestionId->get($question->id);
                     $value = is_array($answer) ? trim((string) ($answer['value'] ?? '')) : '';
+                    $uploadedFile = is_array($answer) ? $this->file("answers.{$answer['index']}.file") : null;
+
+                    if ($question->field_type === ScreeningFieldType::File) {
+                        if ($question->is_required && $uploadedFile === null && $value === '') {
+                            $validator->errors()->add(
+                                "answers.{$question->id}",
+                                "The question \"{$question->question_text}\" requires a video or image upload."
+                            );
+                        }
+
+                        continue;
+                    }
 
                     if ($question->is_required && $value === '') {
                         $validator->errors()->add(
@@ -91,6 +115,22 @@ class SubmitScreeningRequest extends FormRequest
                                 "answers.{$question->id}",
                                 "The selected option for \"{$question->question_text}\" is invalid."
                             );
+                        }
+                    }
+
+                    if ($value !== '' && $question->field_type === ScreeningFieldType::Checkbox) {
+                        $options = $question->options ?? [];
+                        $selected = array_values(array_filter(array_map('trim', explode(', ', $value)), fn (string $v): bool => $v !== ''));
+
+                        foreach ($selected as $item) {
+                            if (! in_array($item, $options, true)) {
+                                $validator->errors()->add(
+                                    "answers.{$question->id}",
+                                    "One or more selected options for \"{$question->question_text}\" are invalid."
+                                );
+
+                                break;
+                            }
                         }
                     }
                 }

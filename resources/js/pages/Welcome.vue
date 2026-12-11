@@ -96,6 +96,34 @@ watch([activeCategory, workshopSearch], () => {
 
 const featuredWorkshop = computed(() => props.workshops[0] ?? null);
 
+const featuredDiscount = computed(() => {
+    const variants = featuredWorkshop.value?.variants ?? [];
+    const discounted = variants.filter(
+        (v) => v.discounted_price !== null && v.discounted_price < v.price,
+    );
+
+    if (discounted.length === 0) {
+        return null;
+    }
+
+    const lowest = discounted.reduce((best, current) => {
+        const bestEff = best.discounted_price ?? best.price;
+        const currEff = current.discounted_price ?? current.price;
+
+        return currEff < bestEff ? current : best;
+    });
+
+    const original = lowest.price;
+    const sale = lowest.discounted_price ?? lowest.price;
+
+    return {
+        original,
+        sale,
+        percent: Math.round(((original - sale) / original) * 100),
+        savings: original - sale,
+    };
+});
+
 function categoryCount(category: string): number {
     if (category === 'All Programs') {
         return props.workshops.length;
@@ -316,8 +344,19 @@ const steps = [
 
                                 <div
                                     v-if="featuredWorkshop"
-                                    class="mt-4 rounded-2xl border border-[#E2ECF4] bg-[#F4F8FB] p-4"
+                                    class="mt-4 overflow-hidden rounded-2xl border border-[#E2ECF4] bg-[#F4F8FB]"
                                 >
+                                    <div
+                                        v-if="featuredDiscount"
+                                        class="flex items-center justify-between gap-2 bg-gradient-to-r from-[#E93578] to-[#F43F5E] px-4 py-1.5 text-[11px] font-bold text-white"
+                                    >
+                                        <span class="inline-flex items-center gap-1">
+                                            <Sparkles class="h-3 w-3" />
+                                            <span>Promo · Save {{ featuredDiscount.percent }}%</span>
+                                        </span>
+                                        <span>{{ formatPeso(featuredDiscount.savings) }} OFF</span>
+                                    </div>
+                                    <div class="p-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                                         <span class="rounded-full bg-[#E6F7F7] px-2.5 py-1 font-semibold text-[#0EA5A4]">
                                             {{ featuredWorkshop.category }}
@@ -342,7 +381,15 @@ const steps = [
                                     <div class="mt-4 flex items-center justify-between gap-3 border-t border-[#E2ECF4] pt-3">
                                         <div>
                                             <span class="text-[11px] font-medium text-[#64748B] uppercase">Fee</span>
-                                            <p class="text-xl font-extrabold text-[#1A3668]">
+                                            <div v-if="featuredDiscount" class="flex items-baseline gap-2">
+                                                <p class="text-xl font-extrabold text-[#E93578]">
+                                                    {{ formatPeso(featuredWorkshop.price) }}
+                                                </p>
+                                                <span class="text-xs font-semibold text-[#94A3B8] line-through">
+                                                    {{ formatPeso(featuredDiscount.original) }}
+                                                </span>
+                                            </div>
+                                            <p v-else class="text-xl font-extrabold text-[#1A3668]">
                                                 {{ formatPeso(featuredWorkshop.price) }}
                                             </p>
                                         </div>
@@ -354,6 +401,7 @@ const steps = [
                                             Reserve Your Slot
                                             <ArrowRight class="h-3.5 w-3.5" />
                                         </button>
+                                    </div>
                                     </div>
                                 </div>
 

@@ -28,13 +28,6 @@ import MaterialCard from '@/components/parent/MaterialCard.vue';
 import ScreeningModal from '@/components/parent/ScreeningModal.vue';
 import SessionCard from '@/components/parent/SessionCard.vue';
 import StatusHeader from '@/components/parent/StatusHeader.vue';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { dashboard, home } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { store as contactStore } from '@/routes/contact';
@@ -72,17 +65,21 @@ watch(flashStatus, (status) => {
 const activeSection = ref<ParentNavSection>('learning');
 const screeningModalOpen = ref(false);
 const savedOnly = ref(false);
-const workshopPickerOpen = ref(false);
 const workshopSearch = ref('');
+const workshopPage = ref(1);
+const WORKSHOP_PAGE_SIZE = 5;
 
-const selectedEnrollmentId = computed({
-    get: () => props.enrollment?.id ?? props.enrollments[0]?.id ?? 0,
-    set: (id: number) => {
-        if (id > 0 && id !== props.enrollment?.id) {
-            router.get(dashboard.url({ query: { enrollment: id } }), {}, { preserveScroll: true });
-        }
-    },
-});
+const selectedEnrollmentId = computed(() => props.enrollment?.id ?? props.enrollments[0]?.id ?? 0);
+
+function selectEnrollment(id: number): void {
+    if (id > 0 && id !== props.enrollment?.id) {
+        router.get(
+            dashboard.url({ query: { enrollment: id } }),
+            {},
+            { preserveState: true, preserveScroll: true },
+        );
+    }
+}
 
 const filteredEnrollments = computed(() => {
     const q = workshopSearch.value.trim().toLowerCase();
@@ -94,6 +91,34 @@ const filteredEnrollments = computed(() => {
         item.workshop_title.toLowerCase().includes(q),
     );
 });
+
+const workshopTotalPages = computed(() =>
+    Math.max(1, Math.ceil(filteredEnrollments.value.length / WORKSHOP_PAGE_SIZE)),
+);
+
+const paginatedEnrollments = computed(() => {
+    const start = (workshopPage.value - 1) * WORKSHOP_PAGE_SIZE;
+
+    return filteredEnrollments.value.slice(start, start + WORKSHOP_PAGE_SIZE);
+});
+
+watch(workshopSearch, () => {
+    workshopPage.value = 1;
+});
+
+watch(
+    () => props.enrollment?.id,
+    (id) => {
+        if (!id) {
+            return;
+        }
+        const index = filteredEnrollments.value.findIndex((item) => item.id === id);
+        if (index >= 0) {
+            workshopPage.value = Math.floor(index / WORKSHOP_PAGE_SIZE) + 1;
+        }
+    },
+    { immediate: true },
+);
 
 function stageLabel(stage: 1 | 2 | 3): string {
     if (stage === 1) {
@@ -289,98 +314,116 @@ const savedCount = computed(() =>
             {{ flashStatus }}
         </div>
 
-        <!-- Compact Enrollment Switcher -->
-        <div
-            v-if="enrollments.length > 1"
-            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE7F0] bg-white px-4 py-3 shadow-2xs"
+        <!-- Paginated Registered Workshops List -->
+        <section
+            v-if="enrollments.length > 0 && activeSection !== 'feedback'"
+            class="rounded-3xl border border-[#DCE7F0] bg-white p-5 shadow-2xs sm:p-6"
         >
-            <div class="flex items-center gap-2 text-xs font-semibold text-[#1A3668]">
-                <Layers class="h-4 w-4 text-[#0EA5A4]" />
-                <span>My Workshops ({{ enrollments.length }})</span>
-            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F7F7] text-[#0EA5A4]">
+                        <Layers class="h-4 w-4" />
+                    </span>
+                    <div>
+                        <h2 class="text-sm font-bold text-[#1A3668] sm:text-base">
+                            My Registered Workshops ({{ enrollments.length }})
+                        </h2>
+                        <p class="text-xs text-[#64748B]">
+                            Select a workshop below to view its schedule, materials, and recordings.
+                        </p>
+                    </div>
+                </div>
 
-            <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-                <select
-                    v-model.number="selectedEnrollmentId"
-                    aria-label="Switch enrolled workshop"
-                    class="min-w-[220px] max-w-md flex-1 rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none sm:flex-initial"
-                >
-                    <option v-for="item in enrollments" :key="item.id" :value="item.id">
-                        {{ item.workshop_title }} ({{ stageLabel(item.onboarding_stage) }})
-                    </option>
-                </select>
-
-                <button
-                    v-if="enrollments.length > 4"
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#1A3668] transition hover:bg-[#E6F7F7] hover:text-[#0EA5A4]"
-                    @click="workshopPickerOpen = true"
-                >
-                    <Search class="h-3.5 w-3.5" />
-                    <span>Browse All</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Searchable Workshop Switcher Modal -->
-        <Dialog :open="workshopPickerOpen" @update:open="workshopPickerOpen = $event">
-            <DialogContent class="max-h-[85vh] overflow-hidden border-[#DCE7F0] bg-white sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle class="text-[#1A3668]">
-                        My Enrolled Workshops ({{ enrollments.length }})
-                    </DialogTitle>
-                    <DialogDescription class="text-xs text-[#64748B]">
-                        Search and select a workshop to view its sessions, materials, and replays.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div class="relative mt-1">
-                    <Search class="absolute top-2.5 left-3 h-4 w-4 text-[#94A3B8]" />
+                <div v-if="enrollments.length > 5" class="relative w-full sm:w-64">
+                    <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#94A3B8]" />
                     <input
                         v-model="workshopSearch"
                         type="text"
-                        placeholder="Search workshop title..."
-                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] py-2 pr-3 pl-9 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        placeholder="Search your workshops..."
+                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-2 pr-3 pl-8 text-xs text-[#1A3668] placeholder:text-[#94A3B8] focus:border-[#0EA5A4] focus:bg-white focus:outline-none"
                     />
                 </div>
+            </div>
 
-                <div class="mt-2 max-h-80 space-y-1.5 overflow-y-auto pr-1">
-                    <Link
-                        v-for="item in filteredEnrollments"
-                        :key="item.id"
-                        :href="dashboard({ query: { enrollment: item.id } })"
-                        class="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition"
+            <div v-if="paginatedEnrollments.length > 0" class="mt-4 space-y-2.5">
+                <button
+                    v-for="item in paginatedEnrollments"
+                    :key="item.id"
+                    type="button"
+                    class="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition"
+                    :class="
+                        selectedEnrollmentId === item.id
+                            ? 'border-[#0EA5A4] bg-[#E6F7F7]/65 shadow-2xs'
+                            : 'border-[#E2ECF4] bg-[#F4F8FB]/70 hover:border-[#0EA5A4]/50 hover:bg-white'
+                    "
+                    @click="selectEnrollment(item.id)"
+                >
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-sm font-bold text-[#1A3668]">
+                                {{ item.workshop_title }}
+                            </span>
+                            <span
+                                v-if="selectedEnrollmentId === item.id"
+                                class="inline-flex items-center rounded-full bg-[#0EA5A4] px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                            >
+                                Selected
+                            </span>
+                        </div>
+                        <p class="mt-1 text-xs text-[#475569]">
+                            {{ stageLabel(item.onboarding_stage) }}
+                        </p>
+                    </div>
+
+                    <span
+                        class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
                         :class="
-                            enrollment?.id === item.id
-                                ? 'border-[#0EA5A4] bg-[#E6F7F7] text-[#1A3668]'
-                                : 'border-[#E2ECF4] bg-[#F8FAFC] text-[#334155] hover:border-[#0EA5A4]/50 hover:bg-white'
+                            selectedEnrollmentId === item.id
+                                ? 'bg-white text-[#0EA5A4] shadow-2xs'
+                                : 'border border-[#DCE7F0] bg-white text-[#1A3668]'
                         "
-                        @click="workshopPickerOpen = false"
                     >
-                        <span class="font-semibold">{{ item.workshop_title }}</span>
-                        <span
-                            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                            :class="
-                                item.onboarding_stage === 3
-                                    ? 'bg-[#D1FAE5] text-[#065F46]'
-                                    : item.onboarding_stage === 2
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : 'bg-pink-100 text-pink-800'
-                            "
-                        >
-                            Stage {{ item.onboarding_stage }}
-                        </span>
-                    </Link>
+                        {{ selectedEnrollmentId === item.id ? 'Viewing Below' : 'Select Workshop' }}
+                    </span>
+                </button>
+            </div>
+            <p
+                v-else
+                class="mt-4 rounded-2xl border border-dashed border-[#DCE7F0] bg-[#F4F8FB] p-6 text-center text-xs text-[#64748B]"
+            >
+                No workshops match "{{ workshopSearch }}".
+            </p>
 
-                    <p
-                        v-if="filteredEnrollments.length === 0"
-                        class="py-6 text-center text-xs text-[#64748B]"
+            <div
+                v-if="workshopTotalPages > 1"
+                class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2ECF4] pt-3.5 text-xs text-[#475569]"
+            >
+                <span>
+                    Page <strong class="text-[#1A3668]">{{ workshopPage }}</strong> of
+                    <strong class="text-[#1A3668]">{{ workshopTotalPages }}</strong>
+                </span>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        :disabled="workshopPage <= 1"
+                        class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3.5 py-1.5 font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4] disabled:cursor-not-allowed disabled:opacity-45"
+                        @click="workshopPage--"
                     >
-                        No workshops match "{{ workshopSearch }}".
-                    </p>
+                        <ChevronLeft class="h-3.5 w-3.5" />
+                        <span>Previous</span>
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="workshopPage >= workshopTotalPages"
+                        class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3.5 py-1.5 font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4] disabled:cursor-not-allowed disabled:opacity-45"
+                        @click="workshopPage++"
+                    >
+                        <span>Next</span>
+                        <ChevronRight class="h-3.5 w-3.5" />
+                    </button>
                 </div>
-            </DialogContent>
-        </Dialog>
+            </div>
+        </section>
 
         <!-- My Feedback View -->
         <section

@@ -170,6 +170,7 @@ class WorkshopManagementController extends Controller
                     'name' => $variant->name,
                     'description' => $variant->description,
                     'price' => $variant->price,
+                    'discounted_price' => $variant->discounted_price,
                     'access_days' => $variant->access_days,
                     'is_active' => $variant->is_active,
                     'sort_order' => $sortOrder++,
@@ -192,7 +193,11 @@ class WorkshopManagementController extends Controller
 
     private function syncWorkshopBasePrice(Workshop $workshop): void
     {
-        $lowestPrice = $workshop->variants()->active()->min('price');
+        $lowestPrice = $workshop->variants()
+            ->active()
+            ->get()
+            ->map(fn (WorkshopVariant $variant): float => $variant->effectivePrice())
+            ->min();
 
         if ($lowestPrice !== null) {
             $workshop->update(['price' => $lowestPrice]);

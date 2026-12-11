@@ -1,7 +1,7 @@
 export interface ScreeningQuestionItem {
     id: number;
     question_text: string;
-    field_type: 'text' | 'textarea' | 'select' | 'radio';
+    field_type: 'text' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file';
     options: string[];
     is_required: boolean;
 }

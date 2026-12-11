@@ -67,10 +67,16 @@ const emit = defineEmits<{
     navigate: [params: Record<string, string | number | null>];
 }>();
 
-const selectedWorkshopId = ref<number>(props.workshops[0]?.id ?? 0);
+const selectedWorkshopId = ref<number>(props.sessionOverview.workshop_id ?? props.workshops[0]?.id ?? 0);
 
 const activeWorkshop = computed(
     () => props.workshops.find((w) => w.id === selectedWorkshopId.value) ?? props.workshops[0] ?? null,
+);
+
+const isRecordedWorkshop = computed(
+    () =>
+        activeWorkshop.value !== null &&
+        ['Individual Recorded Seminars', 'Recorded Seminars Bundle'].includes(activeWorkshop.value.category),
 );
 
 const selectedSessionId = ref<number | null>(
@@ -78,6 +84,10 @@ const selectedSessionId = ref<number | null>(
 );
 
 const selectedSession = computed<AdminSessionItem | null>(() => {
+    if (isRecordedWorkshop.value) {
+        return null;
+    }
+
     const sessions = activeWorkshop.value?.sessions ?? [];
 
     return sessions.find((s) => s.id === selectedSessionId.value) ?? sessions[0] ?? null;
@@ -86,6 +96,7 @@ const selectedSession = computed<AdminSessionItem | null>(() => {
 function selectSession(sessionId: number): void {
     selectedSessionId.value = sessionId;
     emit('navigate', {
+        workshop_id: activeWorkshop.value?.id ?? null,
         session_id: sessionId,
         session_participants_page: 1,
         session_materials_page: 1,
@@ -147,15 +158,14 @@ watch(selectedWorkshopId, () => {
     sessionForm.session_number = (activeWorkshop.value?.sessions.length ?? 0) + 1;
     sessionForm.clearErrors();
     groupForm.clearErrors();
-    const firstSessionId = activeWorkshop.value?.sessions[0]?.id ?? null;
+    const firstSessionId = isRecordedWorkshop.value ? null : (activeWorkshop.value?.sessions[0]?.id ?? null);
     selectedSessionId.value = firstSessionId;
-    if (firstSessionId !== null) {
-        emit('navigate', {
-            session_id: firstSessionId,
-            session_participants_page: 1,
-            session_materials_page: 1,
-        });
-    }
+    emit('navigate', {
+        workshop_id: selectedWorkshopId.value,
+        session_id: firstSessionId,
+        session_participants_page: 1,
+        session_materials_page: 1,
+    });
 });
 
 function generateRandomSlugSuffix(length = 5): string {
@@ -339,11 +349,21 @@ function submitEditGroup(): void {
 }
 
 const createVariantOpen = ref(false);
-const variantForm = useForm({
+const variantForm = useForm<{
+    workshop_id: number;
+    name: string;
+    description: string;
+    price: number;
+    discounted_price: number | null;
+    access_days: number;
+    is_active: boolean;
+    sort_order: number;
+}>({
     workshop_id: props.workshops[0]?.id ?? 0,
     name: '',
     description: '',
     price: 1500,
+    discounted_price: null,
     access_days: 30,
     is_active: true,
     sort_order: 1,
@@ -358,6 +378,7 @@ function openCreateVariant(): void {
     variantForm.name = '';
     variantForm.description = '';
     variantForm.price = 1500;
+    variantForm.discounted_price = null;
     variantForm.access_days = 30;
     variantForm.is_active = true;
     variantForm.sort_order = activeWorkshop.value.variants.length + 1;
@@ -366,19 +387,33 @@ function openCreateVariant(): void {
 }
 
 function submitVariant(): void {
-    variantForm.post(storeVariant.url(), {
-        preserveScroll: true,
-        onSuccess: () => {
-            createVariantOpen.value = false;
-        },
-    });
+    variantForm
+        .transform((data) => ({
+            ...data,
+            discounted_price: data.discounted_price === null || String(data.discounted_price) === '' ? null : data.discounted_price,
+        }))
+        .post(storeVariant.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                createVariantOpen.value = false;
+            },
+        });
 }
 
 const editingVariant = ref<AdminVariantItem | null>(null);
-const editVariantForm = useForm({
+const editVariantForm = useForm<{
+    name: string;
+    description: string;
+    price: number;
+    discounted_price: number | null;
+    access_days: number;
+    is_active: boolean;
+    sort_order: number;
+}>({
     name: '',
     description: '',
     price: 1500,
+    discounted_price: null,
     access_days: 30,
     is_active: true,
     sort_order: 1,
@@ -389,6 +424,7 @@ function openEditVariant(variant: AdminVariantItem): void {
     editVariantForm.name = variant.name;
     editVariantForm.description = variant.description ?? '';
     editVariantForm.price = variant.price;
+    editVariantForm.discounted_price = variant.discounted_price;
     editVariantForm.access_days = variant.access_days;
     editVariantForm.is_active = variant.is_active;
     editVariantForm.sort_order = variant.sort_order;
@@ -400,12 +436,17 @@ function submitEditVariant(): void {
         return;
     }
 
-    editVariantForm.put(updateVariant.url(editingVariant.value.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            editingVariant.value = null;
-        },
-    });
+    editVariantForm
+        .transform((data) => ({
+            ...data,
+            discounted_price: data.discounted_price === null || String(data.discounted_price) === '' ? null : data.discounted_price,
+        }))
+        .put(updateVariant.url(editingVariant.value.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                editingVariant.value = null;
+            },
+        });
 }
 
 const deleteVariantForm = useForm({});
@@ -745,7 +786,14 @@ function confirmDeleteMaterial(): void {
                                     <span v-if="!variant.is_active" class="ml-1 text-[10px] text-amber-700">(Inactive)</span>
                                 </p>
                                 <p class="text-[#475569]">
-                                    ₱{{ variant.price.toLocaleString() }} · {{ variant.access_days }} days access
+                                    <template v-if="variant.discounted_price !== null && variant.discounted_price < variant.price">
+                                        <span class="mr-1.5 text-[#94A3B8] line-through">₱{{ variant.price.toLocaleString() }}</span>
+                                        <span class="font-semibold text-[#E93578]">₱{{ variant.discounted_price.toLocaleString() }}</span>
+                                    </template>
+                                    <template v-else>
+                                        ₱{{ variant.price.toLocaleString() }}
+                                    </template>
+                                    · {{ variant.access_days }} days access
                                 </p>
                             </div>
                             <DropdownMenu v-if="permissions?.update !== false || permissions?.delete !== false">
@@ -1007,14 +1055,21 @@ function confirmDeleteMaterial(): void {
                             <p class="mt-0.5 text-[#475569]">
                                 {{ participant.user_email }}
                                 <span v-if="participant.user_phone"> · {{ participant.user_phone }}</span>
+                                <span v-if="isRecordedWorkshop && participant.recording_expires_at">
+                                    · Access until {{ participant.recording_expires_at }}
+                                </span>
                             </p>
                         </div>
                         <div class="flex items-center gap-3">
                             <span class="rounded-full bg-[#E6F7F7] px-2.5 py-1 text-[11px] font-semibold text-[#0EA5A4]">
-                                {{ participant.group_name ?? 'Assigned' }}
+                                {{
+                                    isRecordedWorkshop
+                                        ? 'Auto-Enrolled · Self-Paced'
+                                        : (participant.group_name ?? 'Assigned')
+                                }}
                             </span>
                             <button
-                                v-if="canInspect !== false"
+                                v-if="!isRecordedWorkshop && canInspect !== false"
                                 type="button"
                                 class="rounded-full border border-[#DCE7F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
                                 @click="emit('inspect', participant)"
@@ -1987,7 +2042,7 @@ function confirmDeleteMaterial(): void {
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Price (PHP)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Original Price (PHP)</label>
                             <input
                                 v-model.number="variantForm.price"
                                 type="number"
@@ -1999,17 +2054,30 @@ function confirmDeleteMaterial(): void {
                             <InputError class="mt-1" :message="variantForm.errors.price" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Access Duration (Days)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Discounted Price (Optional)</label>
                             <input
-                                v-model.number="variantForm.access_days"
+                                v-model.number="variantForm.discounted_price"
                                 type="number"
-                                min="1"
-                                max="3650"
-                                required
+                                min="0"
+                                step="1"
+                                placeholder="e.g., 1100"
                                 class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
-                            <InputError class="mt-1" :message="variantForm.errors.access_days" />
+                            <InputError class="mt-1" :message="variantForm.errors.discounted_price" />
                         </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Access Duration (Days)</label>
+                        <input
+                            v-model.number="variantForm.access_days"
+                            type="number"
+                            min="1"
+                            max="3650"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="variantForm.errors.access_days" />
                     </div>
 
                     <div>
@@ -2083,7 +2151,7 @@ function confirmDeleteMaterial(): void {
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Price (PHP)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Original Price (PHP)</label>
                             <input
                                 v-model.number="editVariantForm.price"
                                 type="number"
@@ -2095,17 +2163,30 @@ function confirmDeleteMaterial(): void {
                             <InputError class="mt-1" :message="editVariantForm.errors.price" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Access Duration (Days)</label>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Discounted Price (Optional)</label>
                             <input
-                                v-model.number="editVariantForm.access_days"
+                                v-model.number="editVariantForm.discounted_price"
                                 type="number"
-                                min="1"
-                                max="3650"
-                                required
+                                min="0"
+                                step="1"
+                                placeholder="e.g., 1100"
                                 class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
                             />
-                            <InputError class="mt-1" :message="editVariantForm.errors.access_days" />
+                            <InputError class="mt-1" :message="editVariantForm.errors.discounted_price" />
                         </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Access Duration (Days)</label>
+                        <input
+                            v-model.number="editVariantForm.access_days"
+                            type="number"
+                            min="1"
+                            max="3650"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="editVariantForm.errors.access_days" />
                     </div>
 
                     <div>

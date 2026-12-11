@@ -53,7 +53,7 @@ const filteredQuestions = computed(() => {
 const form = useForm({
     workshop_id: props.workshops[0]?.id ?? 0,
     question_text: '',
-    field_type: 'text' as 'text' | 'textarea' | 'select' | 'radio',
+    field_type: 'text' as 'text' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file',
     options: [] as string[],
     is_required: true,
     sort_order: 1,
@@ -76,7 +76,7 @@ function submit(): void {
 
     form.workshop_id = activeWorkshop.value.id;
     form.options =
-        form.field_type === 'select' || form.field_type === 'radio'
+        form.field_type === 'select' || form.field_type === 'radio' || form.field_type === 'checkbox'
             ? optionsText.value
                   .split('\n')
                   .map((item) => item.trim())
@@ -114,7 +114,7 @@ const editOptionsText = ref('');
 
 const editForm = useForm({
     question_text: '',
-    field_type: 'text' as 'text' | 'textarea' | 'select' | 'radio',
+    field_type: 'text' as 'text' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file',
     options: [] as string[],
     is_required: true,
     sort_order: 1,
@@ -137,7 +137,7 @@ function submitEditQuestion(): void {
     }
 
     editForm.options =
-        editForm.field_type === 'select' || editForm.field_type === 'radio'
+        editForm.field_type === 'select' || editForm.field_type === 'radio' || editForm.field_type === 'checkbox'
             ? editOptionsText.value
                   .split('\n')
                   .map((item) => item.trim())
@@ -274,6 +274,8 @@ function submitEditQuestion(): void {
                                 <option value="textarea">Textarea</option>
                                 <option value="select">Dropdown Select</option>
                                 <option value="radio">Radio Choice</option>
+                                <option value="checkbox">Checkbox (Multiple Choice)</option>
+                                <option value="file">Video / Image Upload</option>
                             </select>
                             <InputError class="mt-1" :message="form.errors.field_type" />
                         </div>
@@ -290,7 +292,7 @@ function submitEditQuestion(): void {
                         </div>
                     </div>
 
-                    <div v-if="form.field_type === 'select' || form.field_type === 'radio'">
+                    <div v-if="form.field_type === 'select' || form.field_type === 'radio' || form.field_type === 'checkbox'">
                         <label class="mb-1 block text-xs font-semibold text-[#1A3668]">
                             Options (one per line)
                         </label>
@@ -360,6 +362,8 @@ function submitEditQuestion(): void {
                                 <option value="textarea">Textarea</option>
                                 <option value="select">Dropdown Select</option>
                                 <option value="radio">Radio Choice</option>
+                                <option value="checkbox">Checkbox (Multiple Choice)</option>
+                                <option value="file">Video / Image Upload</option>
                             </select>
                             <InputError class="mt-1" :message="editForm.errors.field_type" />
                         </div>
@@ -376,7 +380,7 @@ function submitEditQuestion(): void {
                         </div>
                     </div>
 
-                    <div v-if="editForm.field_type === 'select' || editForm.field_type === 'radio'">
+                    <div v-if="editForm.field_type === 'select' || editForm.field_type === 'radio' || editForm.field_type === 'checkbox'">
                         <label class="mb-1 block text-xs font-semibold text-[#1A3668]">
                             Options (one per line)
                         </label>

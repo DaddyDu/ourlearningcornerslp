@@ -32,17 +32,17 @@ defineProps<{
         :panel-cta-href="register.url()"
     >
         <div class="mb-6">
-            <h1 class="text-2xl font-bold tracking-tight text-[#1F2D2B]">
+            <h1 class="text-2xl font-bold tracking-tight text-[#1A3668]">
                 Parent &amp; Clinician Login
             </h1>
-            <p class="mt-1 text-sm text-[#52635E]">
+            <p class="mt-1 text-sm text-[#475569]">
                 Sign in to continue your family’s workshop journey.
             </p>
         </div>
 
         <div
             v-if="status"
-            class="mb-4 rounded-2xl border border-[#B9D8CF] bg-[#E7F1EE] px-4 py-3 text-sm font-medium text-[#24584F]"
+            class="mb-4 rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7] px-4 py-3 text-sm font-medium text-[#0EA5A4]"
         >
             {{ status }}
         </div>
@@ -57,11 +57,11 @@ defineProps<{
         >
             <div class="grid gap-5">
                 <div class="grid gap-1.5">
-                    <Label for="email" class="text-xs font-semibold text-[#3B4C48]">
+                    <Label for="email" class="text-xs font-semibold text-[#1A3668]">
                         Email address
                     </Label>
                     <div class="relative">
-                        <Mail class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[#5A6D68]" />
+                        <Mail class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[#64748B]" />
                         <Input
                             id="email"
                             type="email"
@@ -71,7 +71,7 @@ defineProps<{
                             :tabindex="1"
                             autocomplete="email"
                             placeholder="parent@example.com"
-                            class="h-11 rounded-xl border-[#DCD5C8] bg-[#FDFBF7] pl-10 focus-visible:border-[#2F6F65] focus-visible:ring-[#2F6F65]/25"
+                            class="h-11 rounded-xl border-[#DCE7F0] bg-[#F4F8FB] pl-10 text-[#1A3668] placeholder:text-[#94A3B8] focus-visible:border-[#0EA5A4] focus-visible:ring-[#0EA5A4]/25"
                         />
                     </div>
                     <InputError :message="errors.email" />
@@ -79,20 +79,20 @@ defineProps<{
 
                 <div class="grid gap-1.5">
                     <div class="flex items-center justify-between">
-                        <Label for="password" class="text-xs font-semibold text-[#3B4C48]">
+                        <Label for="password" class="text-xs font-semibold text-[#1A3668]">
                             Password
                         </Label>
                         <TextLink
                             v-if="canResetPassword"
                             :href="request()"
-                            class="text-xs font-semibold text-[#2F6F65] hover:underline"
+                            class="text-xs font-semibold text-[#0EA5A4] hover:underline"
                             :tabindex="5"
                         >
                             Forgot your password?
                         </TextLink>
                     </div>
                     <div class="relative">
-                        <KeyRound class="pointer-events-none absolute top-3 left-3.5 z-10 h-4 w-4 text-[#5A6D68]" />
+                        <KeyRound class="pointer-events-none absolute top-3 left-3.5 z-10 h-4 w-4 text-[#64748B]" />
                         <PasswordInput
                             id="password"
                             name="password"
@@ -100,14 +100,14 @@ defineProps<{
                             :tabindex="2"
                             autocomplete="current-password"
                             placeholder="Enter your password"
-                            class="h-11 rounded-xl border-[#DCD5C8] bg-[#FDFBF7] pl-10 focus-visible:border-[#2F6F65] focus-visible:ring-[#2F6F65]/25"
+                            class="h-11 rounded-xl border-[#DCE7F0] bg-[#F4F8FB] pl-10 text-[#1A3668] placeholder:text-[#94A3B8] focus-visible:border-[#0EA5A4] focus-visible:ring-[#0EA5A4]/25"
                         />
                     </div>
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="flex items-center justify-between">
-                    <Label for="remember" class="flex items-center space-x-2.5 text-sm text-[#52635E]">
+                    <Label for="remember" class="flex items-center space-x-2.5 text-sm text-[#475569]">
                         <Checkbox id="remember" name="remember" :tabindex="3" />
                         <span>Remember me</span>
                     </Label>
@@ -115,7 +115,7 @@ defineProps<{
 
                 <Button
                     type="submit"
-                    class="mt-1 h-11 w-full rounded-full bg-[#D96B43] text-sm font-semibold text-white shadow-sm transition hover:bg-[#C35A34]"
+                    class="mt-1 h-11 w-full rounded-full bg-[#E93578] text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
                     :tabindex="4"
                     :disabled="processing"
                     data-test="login-button"
@@ -126,9 +126,9 @@ defineProps<{
                 </Button>
             </div>
 
-            <div class="text-center text-sm text-[#52635E] lg:hidden">
+            <div class="text-center text-sm text-[#475569] lg:hidden">
                 Don’t have an account?
-                <TextLink :href="register()" :tabindex="5" class="font-semibold text-[#2F6F65]">
+                <TextLink :href="register()" :tabindex="5" class="font-semibold text-[#0EA5A4]">
                     Sign up
                 </TextLink>
             </div>

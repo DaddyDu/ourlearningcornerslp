@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Download } from '@lucide/vue';
 import {
     Dialog,
     DialogContent,
@@ -22,9 +21,9 @@ const emit = defineEmits<{
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="max-h-[90vh] overflow-y-auto border-[#E8E2D6] bg-[#FDFBF7] sm:max-w-3xl">
+        <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-3xl">
             <DialogHeader>
-                <DialogTitle class="text-[#1F2D2B]">{{ title }}</DialogTitle>
+                <DialogTitle class="text-[#1A3668]">{{ title }}</DialogTitle>
                 <DialogDescription class="sr-only">
                     In-browser video player
                 </DialogDescription>
@@ -35,22 +34,14 @@ const emit = defineEmits<{
                     :key="src"
                     :src="src"
                     controls
+                    controlsList="nodownload"
                     playsinline
                     preload="metadata"
                     class="max-h-[70vh] w-full rounded-2xl bg-black shadow-sm"
+                    @contextmenu.prevent
                 >
                     Your browser does not support HTML5 video playback.
                 </video>
-
-                <div v-if="downloadUrl" class="flex justify-end">
-                    <a
-                        :href="downloadUrl"
-                        class="inline-flex items-center gap-1.5 rounded-full border border-[#DCD5C8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F2D2B] transition hover:bg-[#F7F3EA]"
-                    >
-                        <Download class="h-3.5 w-3.5" />
-                        <span>Download Video</span>
-                    </a>
-                </div>
             </div>
         </DialogContent>
     </Dialog>
