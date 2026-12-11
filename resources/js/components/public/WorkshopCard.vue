@@ -43,6 +43,31 @@ const discountHighlight = computed(() => {
     };
 });
 
+const cardToneClass = computed(() => {
+    if (props.workshop.category === 'Live Online Parent Workshop') {
+        return discountHighlight.value
+            ? 'bg-[#34b5cc]/12 border-[#34b5cc]/50 hover:border-[#34b5cc]'
+            : 'bg-[#34b5cc]/12 border-[#34b5cc]/40 hover:border-[#34b5cc]';
+    }
+
+    if (props.workshop.category === 'Recorded Seminars Bundle') {
+        return discountHighlight.value
+            ? 'bg-[#ffefdd]/70 border-[#f2cfa8] hover:border-[#e6b885]'
+            : 'bg-[#ffefdd]/70 border-[#f5d7b5] hover:border-[#e6b885]';
+    }
+
+    return discountHighlight.value
+        ? 'bg-white border-[#FBCFE8] hover:border-[#E93578]/60'
+        : 'bg-white border-[#DCE7F0] hover:border-[#0EA5A4]/50';
+});
+
+const innerBoxClass = computed(() =>
+    props.workshop.category === 'Live Online Parent Workshop' ||
+    props.workshop.category === 'Recorded Seminars Bundle'
+        ? 'bg-white/80'
+        : 'bg-[#F4F8FB]',
+);
+
 function formatPeso(amount: number): string {
     return new Intl.NumberFormat('en-PH', {
         style: 'currency',
@@ -54,12 +79,8 @@ function formatPeso(amount: number): string {
 
 <template>
     <article
-        class="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-        :class="
-            discountHighlight
-                ? 'border-[#FBCFE8] hover:border-[#E93578]/60'
-                : 'border-[#DCE7F0] hover:border-[#0EA5A4]/50'
-        "
+        class="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+        :class="cardToneClass"
     >
         <div>
             <!-- Discount Promo Banner -->
@@ -99,7 +120,7 @@ function formatPeso(amount: number): string {
                 {{ workshop.subtitle }}
             </p>
 
-            <div class="mt-5 space-y-2.5 rounded-2xl bg-[#F4F8FB] p-3.5 text-xs text-[#475569]">
+            <div class="mt-5 space-y-2.5 rounded-2xl p-3.5 text-xs text-[#475569]" :class="innerBoxClass">
                 <div v-if="workshop.next_session_label" class="flex items-center gap-2 font-medium text-[#1A3668]">
                     <CalendarClock class="h-4 w-4 shrink-0 text-[#E93578]" />
                     <span>Next live: {{ workshop.next_session_label }}</span>

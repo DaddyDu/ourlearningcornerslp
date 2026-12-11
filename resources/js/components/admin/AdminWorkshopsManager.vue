@@ -67,10 +67,16 @@ const emit = defineEmits<{
     navigate: [params: Record<string, string | number | null>];
 }>();
 
-const selectedWorkshopId = ref<number>(props.workshops[0]?.id ?? 0);
+const selectedWorkshopId = ref<number>(props.sessionOverview.workshop_id ?? props.workshops[0]?.id ?? 0);
 
 const activeWorkshop = computed(
     () => props.workshops.find((w) => w.id === selectedWorkshopId.value) ?? props.workshops[0] ?? null,
+);
+
+const isRecordedWorkshop = computed(
+    () =>
+        activeWorkshop.value !== null &&
+        ['Individual Recorded Seminars', 'Recorded Seminars Bundle'].includes(activeWorkshop.value.category),
 );
 
 const selectedSessionId = ref<number | null>(
@@ -78,6 +84,10 @@ const selectedSessionId = ref<number | null>(
 );
 
 const selectedSession = computed<AdminSessionItem | null>(() => {
+    if (isRecordedWorkshop.value) {
+        return null;
+    }
+
     const sessions = activeWorkshop.value?.sessions ?? [];
 
     return sessions.find((s) => s.id === selectedSessionId.value) ?? sessions[0] ?? null;
@@ -86,6 +96,7 @@ const selectedSession = computed<AdminSessionItem | null>(() => {
 function selectSession(sessionId: number): void {
     selectedSessionId.value = sessionId;
     emit('navigate', {
+        workshop_id: activeWorkshop.value?.id ?? null,
         session_id: sessionId,
         session_participants_page: 1,
         session_materials_page: 1,
@@ -147,15 +158,14 @@ watch(selectedWorkshopId, () => {
     sessionForm.session_number = (activeWorkshop.value?.sessions.length ?? 0) + 1;
     sessionForm.clearErrors();
     groupForm.clearErrors();
-    const firstSessionId = activeWorkshop.value?.sessions[0]?.id ?? null;
+    const firstSessionId = isRecordedWorkshop.value ? null : (activeWorkshop.value?.sessions[0]?.id ?? null);
     selectedSessionId.value = firstSessionId;
-    if (firstSessionId !== null) {
-        emit('navigate', {
-            session_id: firstSessionId,
-            session_participants_page: 1,
-            session_materials_page: 1,
-        });
-    }
+    emit('navigate', {
+        workshop_id: selectedWorkshopId.value,
+        session_id: firstSessionId,
+        session_participants_page: 1,
+        session_materials_page: 1,
+    });
 });
 
 function generateRandomSlugSuffix(length = 5): string {
