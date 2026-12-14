@@ -134,6 +134,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])
             ->middleware('admin.permission:users,delete')
             ->name('users.destroy');
+        Route::post('/users/{user}/verify-email', [UserManagementController::class, 'verifyEmail'])
+            ->middleware('super_admin')
+            ->name('users.verify-email');
 
         Route::middleware('super_admin')->group(function () {
             Route::post('/database/truncate', [DatabaseControlController::class, 'truncate'])

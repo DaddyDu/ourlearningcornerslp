@@ -3,7 +3,6 @@ import { Form, Head } from '@inertiajs/vue3';
 import { KeyRound, LogIn, Mail } from '@lucide/vue';
 import JoyfulAuthShell from '@/components/auth/JoyfulAuthShell.vue';
 import InputError from '@/components/InputError.vue';
-import PasskeyVerify from '@/components/PasskeyVerify.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -46,8 +45,6 @@ defineProps<{
         >
             {{ status }}
         </div>
-
-        <PasskeyVerify />
 
         <Form
             v-bind="store.form()"

@@ -600,6 +600,7 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             v-else-if="activeTab === 'users'"
             :users="users"
             :permissions="permissions.users"
+            :is-super-admin="is_super_admin"
             :initial-search="filters.user_search"
             :initial-role="filters.user_role"
             @navigate="visitDashboard"

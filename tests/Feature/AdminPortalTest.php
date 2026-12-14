@@ -797,3 +797,32 @@ test('admin can switch payment control between manual qr validation and gateway 
 
     expect(PaymentSetting::current()->mode)->toBe(PaymentSetting::MODE_GATEWAY);
 });
+
+test('super admin can directly verify an unverified user email while co-admin cannot', function () {
+    $superAdmin = User::factory()->admin()->create([
+        'admin_permissions' => null,
+    ]);
+
+    $coAdmin = User::factory()->admin()->create([
+        'admin_permissions' => [
+            'users' => ['read' => true, 'write' => true, 'update' => true, 'delete' => false],
+        ],
+    ]);
+
+    $unverifiedUser = User::factory()->unverified()->create([
+        'name' => 'Pending CoAdmin',
+        'email' => 'pending-coadmin@example.com',
+    ]);
+
+    expect($unverifiedUser->hasVerifiedEmail())->toBeFalse();
+
+    $this->actingAs($coAdmin)
+        ->post(route('admin.users.verify-email', $unverifiedUser))
+        ->assertForbidden();
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.users.verify-email', $unverifiedUser))
+        ->assertRedirect();
+
+    expect($unverifiedUser->fresh()->hasVerifiedEmail())->toBeTrue();
+});

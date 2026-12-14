@@ -83,6 +83,24 @@ class UserManagementController extends Controller
         return back()->with('status', "Updated {$user->name}.");
     }
 
+    public function verifyEmail(User $user): RedirectResponse
+    {
+        if ($user->hasVerifiedEmail()) {
+            return back()->with('status', "{$user->name}'s email is already verified.");
+        }
+
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        ActivityLogger::log(
+            module: 'users',
+            action: 'verified_email',
+            description: "Manually verified email for {$user->name} ({$user->email})",
+            subject: $user,
+        );
+
+        return back()->with('status', "Email verified for {$user->name}.");
+    }
+
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($request->user()?->id === $user->id) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm, usePage } from '@inertiajs/vue3';
-import { MoreHorizontal, Pencil, Plus, Search, Shield, Trash2, UserPlus } from '@lucide/vue';
+import { MailCheck, MoreHorizontal, Pencil, Plus, Search, Shield, Trash2, UserPlus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.vue';
@@ -20,7 +20,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { destroy, store, update } from '@/routes/admin/users';
+import { destroy, store, update, verifyEmail } from '@/routes/admin/users';
 import type {
     AdminModuleKey,
     AdminModulePermissions,
@@ -32,6 +32,7 @@ import type {
 const props = defineProps<{
     users: PaginatedData<AdminUserItem>;
     permissions: AdminModulePermissions;
+    isSuperAdmin?: boolean;
     initialSearch?: string;
     initialRole?: string;
 }>();
@@ -222,6 +223,14 @@ function summarizeAccess(user: AdminUserItem): string {
 
     return readable.length > 0 ? readable.join(', ') : 'No pages enabled';
 }
+
+const verifyEmailForm = useForm({});
+
+function verifyUserEmail(userId: number): void {
+    verifyEmailForm.post(verifyEmail.url(userId), {
+        preserveScroll: true,
+    });
+}
 </script>
 
 <template>
@@ -279,7 +288,19 @@ function summarizeAccess(user: AdminUserItem): string {
                     <tr v-for="item in users.data" :key="item.id" class="transition hover:bg-[#F4F8FB]/60">
                         <td class="px-5 py-3.5">
                             <p class="font-semibold text-[#1A3668]">{{ item.name }}</p>
-                            <p class="text-xs text-[#64748B]">{{ item.email }}</p>
+                            <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs text-[#64748B]">{{ item.email }}</span>
+                                <span
+                                    class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                    :class="
+                                        item.email_verified
+                                            ? 'bg-[#E6F7F7] text-[#0EA5A4]'
+                                            : 'bg-amber-100 text-amber-800'
+                                    "
+                                >
+                                    {{ item.email_verified ? 'Verified' : 'Unverified' }}
+                                </span>
+                            </div>
                         </td>
                         <td class="px-5 py-3.5">
                             <span
@@ -301,32 +322,51 @@ function summarizeAccess(user: AdminUserItem): string {
                             {{ item.created_at ?? '—' }}
                         </td>
                         <td v-if="permissions.update || permissions.delete" class="px-5 py-3.5 text-right">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger as-child>
-                                    <button
-                                        type="button"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
-                                        aria-label="User actions"
-                                    >
-                                        <MoreHorizontal class="h-4 w-4" />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" class="w-44">
-                                    <DropdownMenuItem v-if="permissions.update" @click="openEditModal(item)">
-                                        <Pencil class="mr-2 h-3.5 w-3.5" />
-                                        Edit &amp; Permissions
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator v-if="permissions.update && permissions.delete && item.id !== currentUserId" />
-                                    <DropdownMenuItem
-                                        v-if="permissions.delete && item.id !== currentUserId"
-                                        class="text-red-600 focus:text-red-600"
-                                        @click="deletingUser = item"
-                                    >
-                                        <Trash2 class="mr-2 h-3.5 w-3.5" />
-                                        Delete User
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                            <div class="inline-flex items-center justify-end gap-2">
+                                <button
+                                    v-if="isSuperAdmin && !item.email_verified"
+                                    type="button"
+                                    :disabled="verifyEmailForm.processing"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-[#0EA5A4] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0D9493] disabled:opacity-60"
+                                    @click="verifyUserEmail(item.id)"
+                                >
+                                    <MailCheck class="h-3.5 w-3.5" />
+                                    <span>Verify Email</span>
+                                </button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger as-child>
+                                        <button
+                                            type="button"
+                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
+                                            aria-label="User actions"
+                                        >
+                                            <MoreHorizontal class="h-4 w-4" />
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" class="w-44">
+                                        <DropdownMenuItem
+                                            v-if="isSuperAdmin && !item.email_verified"
+                                            @click="verifyUserEmail(item.id)"
+                                        >
+                                            <MailCheck class="mr-2 h-3.5 w-3.5 text-[#0EA5A4]" />
+                                            Verify Email
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem v-if="permissions.update" @click="openEditModal(item)">
+                                            <Pencil class="mr-2 h-3.5 w-3.5" />
+                                            Edit &amp; Permissions
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator v-if="permissions.update && permissions.delete && item.id !== currentUserId" />
+                                        <DropdownMenuItem
+                                            v-if="permissions.delete && item.id !== currentUserId"
+                                            class="text-red-600 focus:text-red-600"
+                                            @click="deletingUser = item"
+                                        >
+                                            <Trash2 class="mr-2 h-3.5 w-3.5" />
+                                            Delete User
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
                         </td>
                     </tr>
                 </tbody>
