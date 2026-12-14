@@ -296,6 +296,8 @@ class AdminDashboardController extends Controller
                     'phone' => $user->phone,
                     'role' => $user->role->value,
                     'is_super_admin' => $user->isSuperAdmin(),
+                    'email_verified' => $user->hasVerifiedEmail(),
+                    'email_verified_at' => $user->email_verified_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                     'admin_permissions' => $user->isAdmin() ? $user->resolvedAdminPermissions() : null,
                     'created_at' => $user->created_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                 ])
