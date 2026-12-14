@@ -12,6 +12,8 @@ import {
     Lock,
     MessageSquare,
     MessageSquareHeart,
+    QrCode,
+    Receipt,
     Search,
     ShieldCheck,
     Sparkles,
@@ -28,6 +30,7 @@ import MaterialCard from '@/components/parent/MaterialCard.vue';
 import ScreeningModal from '@/components/parent/ScreeningModal.vue';
 import SessionCard from '@/components/parent/SessionCard.vue';
 import StatusHeader from '@/components/parent/StatusHeader.vue';
+import OrderPaymentModal from '@/components/public/OrderPaymentModal.vue';
 import { dashboard, home } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { store as contactStore } from '@/routes/contact';
@@ -35,10 +38,12 @@ import { edit as editProfile } from '@/routes/profile';
 import type {
     LearningMaterialItem,
     ParentEnrollment,
+    ParentOrderItem,
     WorkshopSessionItem,
 } from '@/types/parent';
+import type { OrderPopupPayload } from '@/types/workshop';
 
-type ParentNavSection = 'learning' | 'resources' | 'feedback';
+type ParentNavSection = 'learning' | 'resources' | 'orders' | 'feedback';
 
 const props = defineProps<{
     enrollments: Array<{
@@ -49,6 +54,16 @@ const props = defineProps<{
     enrollment: ParentEnrollment | null;
     sessions: WorkshopSessionItem[];
     materials: LearningMaterialItem[];
+    orders?: ParentOrderItem[];
+    paymentMode?: 'gateway' | 'qr_manual';
+    qrPayment?: {
+        label: string | null;
+        account_name: string | null;
+        account_number: string | null;
+        instructions: string | null;
+        image_url: string | null;
+    } | null;
+    paymongoEnabled?: boolean;
 }>();
 
 const page = usePage();
@@ -138,12 +153,16 @@ const parentNavItems: Array<{
 }> = [
     { id: 'learning', label: 'My Learning', icon: Home },
     { id: 'resources', label: 'My Resources', icon: Folder },
+    { id: 'orders', label: 'Orders & Transactions', icon: Receipt },
     { id: 'feedback', label: 'My Feedback', icon: MessageSquare },
 ];
 
 const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
     if (activeSection.value === 'resources') {
         return [{ label: 'My Learning' }, { label: 'My Resources' }];
+    }
+    if (activeSection.value === 'orders') {
+        return [{ label: 'My Learning' }, { label: 'Orders & Transactions' }];
     }
     if (activeSection.value === 'feedback') {
         return [{ label: 'My Learning' }, { label: 'My Feedback' }];
@@ -158,6 +177,94 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
 
     return [{ label: 'My Learning' }];
 });
+
+const orderSearch = ref('');
+const orderStatusFilter = ref<'all' | 'pending' | 'paid' | 'failed' | 'refunded'>('all');
+const ordersPage = ref(1);
+const ORDERS_PAGE_SIZE = 8;
+const activeOrderPopup = ref<OrderPopupPayload | null>(null);
+
+const allOrders = computed(() => props.orders ?? []);
+const pendingOrdersCount = computed(() => allOrders.value.filter((o) => o.status === 'pending').length);
+const paidOrdersCount = computed(() => allOrders.value.filter((o) => o.status === 'paid').length);
+
+const filteredOrders = computed(() => {
+    const q = orderSearch.value.trim().toLowerCase();
+
+    return allOrders.value.filter((order) => {
+        if (orderStatusFilter.value !== 'all' && order.status !== orderStatusFilter.value) {
+            return false;
+        }
+        if (q !== '') {
+            const haystack = `${order.reference_number} ${order.workshop_title} ${order.payment_method_label}`.toLowerCase();
+            if (!haystack.includes(q)) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+});
+
+const ordersTotalPages = computed(() =>
+    Math.max(1, Math.ceil(filteredOrders.value.length / ORDERS_PAGE_SIZE)),
+);
+
+const paginatedOrders = computed(() => {
+    const start = (ordersPage.value - 1) * ORDERS_PAGE_SIZE;
+
+    return filteredOrders.value.slice(start, start + ORDERS_PAGE_SIZE);
+});
+
+watch([orderSearch, orderStatusFilter], () => {
+    ordersPage.value = 1;
+});
+
+function openOrderModal(order: ParentOrderItem): void {
+    const mode = props.paymentMode ?? 'gateway';
+    const instructions =
+        mode === 'qr_manual'
+            ? (props.qrPayment?.instructions ||
+                'Scan the QR code below to send your payment and wait for admin validation.')
+            : 'Complete your payment using the button below.';
+
+    activeOrderPopup.value = {
+        order: {
+            id: order.id,
+            reference_number: order.reference_number,
+            amount: order.amount,
+            currency: order.currency,
+            payment_method: order.payment_method,
+            status: order.status,
+            paid_at: order.paid_at,
+            has_enrollment: order.has_enrollment,
+            workshop: {
+                title: order.workshop_title,
+                slug: order.workshop_slug,
+                category: order.workshop_category,
+                recording_access_days: order.recording_access_days,
+            },
+        },
+        instructions: {
+            reference_number: order.reference_number,
+            amount: String(order.amount),
+            currency: order.currency,
+            payment_method: order.payment_method,
+            instructions,
+        },
+        paymentMode: mode,
+        qrPayment: props.qrPayment ?? null,
+        paymongoEnabled: props.paymongoEnabled ?? false,
+    };
+}
+
+function formatPeso(amount: number): string {
+    return new Intl.NumberFormat('en-PH', {
+        style: 'currency',
+        currency: 'PHP',
+        maximumFractionDigits: 0,
+    }).format(amount);
+}
 
 const feedbackForm = useForm({
     name: currentUser.value?.name ?? '',
@@ -270,7 +377,7 @@ const savedCount = computed(() =>
                     v-for="item in parentNavItems"
                     :key="item.id"
                     type="button"
-                    class="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition"
+                    class="flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition"
                     :class="
                         activeSection === item.id
                             ? 'bg-[#E6F7F7] font-semibold text-[#0EA5A4]'
@@ -278,12 +385,20 @@ const savedCount = computed(() =>
                     "
                     @click="activeSection = item.id"
                 >
-                    <component
-                        :is="item.icon"
-                        class="h-4 w-4 shrink-0"
-                        :class="activeSection === item.id ? 'text-[#0EA5A4]' : 'text-[#64748B]'"
-                    />
-                    <span>{{ item.label }}</span>
+                    <span class="flex items-center gap-3">
+                        <component
+                            :is="item.icon"
+                            class="h-4 w-4 shrink-0"
+                            :class="activeSection === item.id ? 'text-[#0EA5A4]' : 'text-[#64748B]'"
+                        />
+                        <span>{{ item.label }}</span>
+                    </span>
+                    <span
+                        v-if="item.id === 'orders' && pendingOrdersCount > 0"
+                        class="rounded-full bg-[#FDF2F7] px-2 py-0.5 text-[11px] font-bold text-[#E93578]"
+                    >
+                        {{ pendingOrdersCount }}
+                    </span>
                 </button>
 
                 <Link
@@ -316,7 +431,7 @@ const savedCount = computed(() =>
 
         <!-- Paginated Registered Workshops List -->
         <section
-            v-if="enrollments.length > 0 && activeSection !== 'feedback'"
+            v-if="enrollments.length > 0 && activeSection !== 'feedback' && activeSection !== 'orders'"
             class="rounded-3xl border border-[#DCE7F0] bg-white p-5 shadow-2xs sm:p-6"
         >
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -497,6 +612,176 @@ const savedCount = computed(() =>
                     {{ feedbackForm.processing ? 'Sending...' : 'Send Feedback' }}
                 </button>
             </form>
+        </section>
+
+        <!-- Orders & Transactions View -->
+        <section
+            v-else-if="activeSection === 'orders'"
+            class="space-y-5"
+        >
+            <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E6F7F7] text-[#0EA5A4]">
+                            <Receipt class="h-5 w-5" />
+                        </span>
+                        <div>
+                            <h1 class="text-xl font-bold text-[#1A3668]">Orders &amp; Transactions</h1>
+                            <p class="text-xs text-[#64748B]">
+                                View all your workshop registrations, payment references, and validation status.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="rounded-full bg-[#F4F8FB] px-3 py-1 font-semibold text-[#1A3668]">
+                            Total: {{ allOrders.length }}
+                        </span>
+                        <span class="rounded-full bg-[#E6F7F7] px-3 py-1 font-semibold text-[#0EA5A4]">
+                            Paid: {{ paidOrdersCount }}
+                        </span>
+                        <span
+                            v-if="pendingOrdersCount > 0"
+                            class="rounded-full bg-[#FDF2F7] px-3 py-1 font-semibold text-[#E93578]"
+                        >
+                            Pending: {{ pendingOrdersCount }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="relative w-full sm:w-72">
+                        <Search class="absolute top-2.5 left-3 h-3.5 w-3.5 text-[#94A3B8]" />
+                        <input
+                            v-model="orderSearch"
+                            type="text"
+                            placeholder="Search reference or workshop..."
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] py-2 pr-3 pl-8 text-xs text-[#1A3668] placeholder:text-[#94A3B8] focus:border-[#0EA5A4] focus:bg-white focus:outline-none"
+                        />
+                    </div>
+
+                    <select
+                        v-model="orderStatusFilter"
+                        class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:bg-white focus:outline-none"
+                    >
+                        <option value="all">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="paid">Paid</option>
+                        <option value="failed">Failed</option>
+                        <option value="refunded">Refunded</option>
+                    </select>
+                </div>
+
+                <div v-if="paginatedOrders.length > 0" class="mt-5 overflow-x-auto rounded-2xl border border-[#E2ECF4]">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-[#E2ECF4] bg-[#F4F8FB] text-xs font-semibold text-[#64748B] uppercase">
+                            <tr>
+                                <th class="px-4 py-3">Reference</th>
+                                <th class="px-4 py-3">Workshop</th>
+                                <th class="px-4 py-3">Method</th>
+                                <th class="px-4 py-3">Amount</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">Date</th>
+                                <th class="px-4 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2ECF4]">
+                            <tr v-for="order in paginatedOrders" :key="order.id" class="transition hover:bg-[#F4F8FB]/60">
+                                <td class="px-4 py-3.5 font-mono text-xs font-semibold text-[#1A3668]">
+                                    <div>{{ order.reference_number }}</div>
+                                    <div v-if="order.gateway_transaction_id" class="mt-0.5 text-[11px] font-normal text-[#64748B]">
+                                        TXN: {{ order.gateway_transaction_id }}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <p class="font-semibold text-[#1A3668]">{{ order.workshop_title }}</p>
+                                    <p v-if="order.variant_name" class="text-xs text-[#64748B]">{{ order.variant_name }}</p>
+                                </td>
+                                <td class="px-4 py-3.5 text-xs font-medium text-[#475569]">
+                                    {{ order.payment_method_label }}
+                                </td>
+                                <td class="px-4 py-3.5 font-bold text-[#1A3668]">
+                                    {{ formatPeso(order.amount) }}
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <span
+                                        class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize"
+                                        :class="
+                                            order.status === 'paid'
+                                                ? 'bg-[#E6F7F7] text-[#0EA5A4]'
+                                                : order.status === 'pending'
+                                                    ? 'bg-amber-100 text-amber-800'
+                                                    : 'bg-rose-100 text-rose-700'
+                                        "
+                                    >
+                                        {{ order.status }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3.5 text-xs text-[#64748B]">
+                                    <div>{{ order.paid_at || order.created_at }}</div>
+                                    <div v-if="order.paid_at" class="text-[11px] text-[#0EA5A4]">Paid</div>
+                                </td>
+                                <td class="px-4 py-3.5 text-right">
+                                    <button
+                                        v-if="order.status === 'pending'"
+                                        type="button"
+                                        class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
+                                        @click="openOrderModal(order)"
+                                    >
+                                        <QrCode class="h-3.5 w-3.5" />
+                                        <span>{{ paymentMode === 'qr_manual' ? 'View QR' : 'Pay Now' }}</span>
+                                    </button>
+                                    <button
+                                        v-else
+                                        type="button"
+                                        class="inline-flex items-center rounded-full border border-[#DCE7F0] bg-white px-3 py-1 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                                        @click="openOrderModal(order)"
+                                    >
+                                        Receipt
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div
+                    v-else
+                    class="mt-5 rounded-2xl border border-dashed border-[#DCE7F0] bg-[#F4F8FB] p-8 text-center text-sm text-[#475569]"
+                >
+                    No orders or transactions match your filter.
+                </div>
+
+                <div
+                    v-if="ordersTotalPages > 1"
+                    class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2ECF4] bg-[#F4F8FB] px-4 py-2.5 text-xs text-[#475569]"
+                >
+                    <span>
+                        Page <strong class="text-[#1A3668]">{{ ordersPage }}</strong> of
+                        <strong class="text-[#1A3668]">{{ ordersTotalPages }}</strong>
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            :disabled="ordersPage <= 1"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 py-1 font-semibold text-[#1A3668] hover:border-[#0EA5A4] disabled:opacity-45"
+                            @click="ordersPage--"
+                        >
+                            <ChevronLeft class="h-3.5 w-3.5" />
+                            <span>Prev</span>
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="ordersPage >= ordersTotalPages"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 py-1 font-semibold text-[#1A3668] hover:border-[#0EA5A4] disabled:opacity-45"
+                            @click="ordersPage++"
+                        >
+                            <span>Next</span>
+                            <ChevronRight class="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- Empty State -->
@@ -864,5 +1149,10 @@ const savedCount = computed(() =>
             />
         </template>
         </div>
+
+        <OrderPaymentModal
+            :order-popup="activeOrderPopup"
+            @close="activeOrderPopup = null"
+        />
     </JoyfulPortalShell>
 </template>

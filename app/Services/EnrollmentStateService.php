@@ -49,6 +49,27 @@ class EnrollmentStateService
                 return $existing;
             }
 
+            $lockedOrder->loadMissing(['workshop', 'variant']);
+            $workshop = $lockedOrder->workshop;
+            $isRecordedSeminar = $workshop?->isRecordedSeminar() ?? false;
+
+            if ($isRecordedSeminar) {
+                $accessDays = max(1, (int) ($lockedOrder->variant?->access_days ?? $workshop?->recording_access_days ?? 90));
+
+                return Enrollment::query()->create([
+                    'user_id' => $lockedOrder->user_id,
+                    'child_name' => $lockedOrder->child_name,
+                    'child_age' => $lockedOrder->child_age,
+                    'workshop_id' => $lockedOrder->workshop_id,
+                    'workshop_variant_id' => $lockedOrder->workshop_variant_id,
+                    'order_id' => $lockedOrder->id,
+                    'onboarding_stage' => OnboardingStage::GroupAssigned,
+                    'workshop_group_id' => null,
+                    'group_assigned_at' => now(),
+                    'recording_expires_at' => now()->addDays($accessDays),
+                ]);
+            }
+
             return Enrollment::query()->create([
                 'user_id' => $lockedOrder->user_id,
                 'child_name' => $lockedOrder->child_name,

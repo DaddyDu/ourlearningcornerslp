@@ -60,3 +60,22 @@ export interface LearningMaterialItem {
     external_url: string | null;
     is_saved: boolean;
 }
+
+export interface ParentOrderItem {
+    id: number;
+    reference_number: string;
+    workshop_title: string;
+    workshop_slug: string;
+    workshop_category: string;
+    recording_access_days: number;
+    variant_name: string | null;
+    amount: number;
+    currency: string;
+    payment_method: string;
+    payment_method_label: string;
+    status: 'pending' | 'paid' | 'failed' | 'refunded';
+    gateway_transaction_id: string | null;
+    has_enrollment: boolean;
+    paid_at: string | null;
+    created_at: string | null;
+}

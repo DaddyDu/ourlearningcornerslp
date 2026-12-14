@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { CheckCircle2, Clock } from '@lucide/vue';
+import { CheckCircle2, Clock, QrCode } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import Navbar from '@/components/public/Navbar.vue';
-import { dashboard } from '@/routes';
+import { dashboard, home } from '@/routes';
 import { verify } from '@/routes/checkout';
 
 const props = defineProps<{
@@ -30,6 +30,14 @@ const props = defineProps<{
         payment_method: string;
         instructions: string;
     };
+    paymentMode?: 'gateway' | 'qr_manual';
+    qrPayment?: {
+        label: string | null;
+        account_name: string | null;
+        account_number: string | null;
+        instructions: string | null;
+        image_url: string | null;
+    } | null;
     paymongoEnabled?: boolean;
     paymongoStatus?: string | null;
 }>();
@@ -120,7 +128,9 @@ function formatPeso(amount: number): string {
                     </div>
                     <div class="flex justify-between gap-4">
                         <span class="text-[#475569]">Payment Method</span>
-                        <span class="font-medium text-[#1A3668] uppercase">{{ order.payment_method.replace('_', ' ') }}</span>
+                        <span class="font-medium text-[#1A3668] uppercase">
+                            {{ paymentMode === 'qr_manual' ? (qrPayment?.label || 'QR Payment') : order.payment_method.replace('_', ' ') }}
+                        </span>
                     </div>
                     <div class="flex justify-between gap-4 border-t border-[#DCE7F0] pt-3">
                         <span class="font-semibold text-[#475569]">Amount</span>
@@ -132,39 +142,95 @@ function formatPeso(amount: number): string {
                     v-if="order.status !== 'paid'"
                     class="mt-6 space-y-5"
                 >
-                    <div
-                        v-if="paymongoStatus === 'cancelled'"
-                        class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800"
-                    >
-                        Payment was cancelled on PayMongo. Click below whenever you are ready to complete your payment.
-                    </div>
+                    <template v-if="paymentMode === 'qr_manual'">
+                        <div class="rounded-2xl border border-[#DCE7F0] bg-[#F4F8FB] p-5 text-center">
+                            <p class="text-xs font-bold tracking-wider text-[#0EA5A4] uppercase">
+                                {{ qrPayment?.label || 'Scan QR Code to Pay' }}
+                            </p>
 
-                    <p class="text-sm leading-relaxed text-[#475569]">
-                        {{ instructions.instructions }}
-                    </p>
+                            <div v-if="qrPayment?.image_url" class="mt-4 flex justify-center">
+                                <img
+                                    :src="qrPayment.image_url"
+                                    alt="Payment QR Code"
+                                    class="max-h-72 w-auto rounded-2xl border border-[#DCE7F0] bg-white p-2 shadow-xs"
+                                />
+                            </div>
+                            <div
+                                v-else
+                                class="mx-auto mt-4 flex max-w-xs flex-col items-center rounded-2xl border border-dashed border-[#DCE7F0] bg-white p-6 text-xs text-[#64748B]"
+                            >
+                                <QrCode class="mb-2 h-8 w-8 text-[#94A3B8]" />
+                                Payment QR image has not been uploaded yet. Please check back or contact support.
+                            </div>
 
-                    <div
-                        v-if="!paymongoEnabled"
-                        class="rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7]/70 p-4 text-xs text-[#0EA5A4]"
-                    >
-                        PayMongo keys are not configured in this environment yet. Use the button below to simulate gateway confirmation and unlock Stage 1.
-                    </div>
+                            <div
+                                v-if="qrPayment?.account_name || qrPayment?.account_number"
+                                class="mt-4 space-y-1 text-xs text-[#475569]"
+                            >
+                                <p v-if="qrPayment.account_name">
+                                    Account Name: <span class="font-semibold text-[#1A3668]">{{ qrPayment.account_name }}</span>
+                                </p>
+                                <p v-if="qrPayment.account_number">
+                                    Account Number: <span class="font-mono font-semibold text-[#1A3668]">{{ qrPayment.account_number }}</span>
+                                </p>
+                            </div>
+                        </div>
 
-                    <InputError :message="(verifyForm.errors as Record<string, string>).payment" />
+                        <p class="text-sm leading-relaxed text-[#475569]">
+                            {{ instructions.instructions }}
+                        </p>
 
-                    <button
-                        type="button"
-                        :disabled="verifyForm.processing"
-                        class="w-full rounded-full bg-[#E93578] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667] disabled:opacity-60"
-                        @click="verifyPayment"
-                    >
-                        <template v-if="paymongoEnabled">
-                            {{ verifyForm.processing ? 'Connecting to PayMongo...' : 'Proceed to PayMongo Checkout' }}
-                        </template>
-                        <template v-else>
-                            {{ verifyForm.processing ? 'Verifying Payment...' : 'Simulate / Verify Payment & Enter Portal' }}
-                        </template>
-                    </button>
+                        <div class="rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7]/70 p-4 text-xs leading-relaxed text-[#1A3668]">
+                            <p class="font-semibold text-[#0EA5A4]">Awaiting Admin Validation</p>
+                            <p class="mt-1 text-[#475569]">
+                                Once you have completed the transfer, our team will validate your payment for reference
+                                <span class="font-mono font-semibold text-[#1A3668]">{{ order.reference_number }}</span>. You will receive an email confirmation as soon as your access is unlocked.
+                            </p>
+                        </div>
+
+                        <Link
+                            :href="home()"
+                            class="inline-flex w-full items-center justify-center rounded-full bg-[#E93578] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
+                        >
+                            Back to Workshops
+                        </Link>
+                    </template>
+
+                    <template v-else>
+                        <div
+                            v-if="paymongoStatus === 'cancelled'"
+                            class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800"
+                        >
+                            Payment was cancelled on PayMongo. Click below whenever you are ready to complete your payment.
+                        </div>
+
+                        <p class="text-sm leading-relaxed text-[#475569]">
+                            {{ instructions.instructions }}
+                        </p>
+
+                        <div
+                            v-if="!paymongoEnabled"
+                            class="rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7]/70 p-4 text-xs text-[#0EA5A4]"
+                        >
+                            PayMongo keys are not configured in this environment yet. Use the button below to simulate gateway confirmation and unlock Stage 1.
+                        </div>
+
+                        <InputError :message="(verifyForm.errors as Record<string, string>).payment" />
+
+                        <button
+                            type="button"
+                            :disabled="verifyForm.processing"
+                            class="w-full rounded-full bg-[#E93578] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667] disabled:opacity-60"
+                            @click="verifyPayment"
+                        >
+                            <template v-if="paymongoEnabled">
+                                {{ verifyForm.processing ? 'Connecting to PayMongo...' : 'Proceed to PayMongo Checkout' }}
+                            </template>
+                            <template v-else>
+                                {{ verifyForm.processing ? 'Verifying Payment...' : 'Simulate / Verify Payment & Enter Portal' }}
+                            </template>
+                        </button>
+                    </template>
                 </div>
 
                 <div v-else class="mt-6">

@@ -15,6 +15,7 @@ export type AdminModuleKey =
     | 'materials'
     | 'orders'
     | 'forms'
+    | 'social_links'
     | 'parent_access'
     | 'users'
     | 'activity_logs';
@@ -35,6 +36,25 @@ export interface AdminParentAccessItem {
     phone: string | null;
     enrollments_count: number;
     created_at: string | null;
+}
+
+export interface AdminSocialLinkItem {
+    id: number;
+    platform: string;
+    label: string;
+    url: string;
+    is_active: boolean;
+    sort_order: number;
+}
+
+export interface AdminPaymentControl {
+    mode: 'gateway' | 'qr_manual';
+    paymongo_configured: boolean;
+    qr_label: string | null;
+    qr_account_name: string | null;
+    qr_account_number: string | null;
+    qr_instructions: string | null;
+    qr_image_url: string | null;
 }
 
 export interface AdminUserItem {

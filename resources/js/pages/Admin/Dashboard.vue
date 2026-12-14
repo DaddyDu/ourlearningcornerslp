@@ -14,6 +14,7 @@ import {
     KeyRound,
     Layers,
     Search,
+    Share2,
     Shield,
     SlidersHorizontal,
     User,
@@ -31,6 +32,7 @@ import AdminOrdersManager from '@/components/admin/AdminOrdersManager.vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import AdminParentAccess from '@/components/admin/AdminParentAccess.vue';
 import AdminReviewDrawer from '@/components/admin/AdminReviewDrawer.vue';
+import AdminSocialLinksManager from '@/components/admin/AdminSocialLinksManager.vue';
 import AdminUsersManager from '@/components/admin/AdminUsersManager.vue';
 import AdminWorkshopsManager from '@/components/admin/AdminWorkshopsManager.vue';
 import JoyfulDashboardBannerIllustration from '@/components/JoyfulDashboardBannerIllustration.vue';
@@ -49,8 +51,10 @@ import type {
     AdminModuleKey,
     AdminOrderItem,
     AdminParentAccessItem,
+    AdminPaymentControl,
     AdminPermissionsMap,
     AdminSessionOverview,
+    AdminSocialLinkItem,
     AdminUserItem,
     AdminWorkshopItem,
     PaginatedData,
@@ -66,7 +70,9 @@ const props = defineProps<{
     workshops: AdminWorkshopItem[];
     materials: PaginatedData<AdminMaterialItem>;
     orders: PaginatedData<AdminOrderItem>;
+    payment_control: AdminPaymentControl;
     parent_accounts: PaginatedData<AdminParentAccessItem>;
+    social_links: AdminSocialLinkItem[];
     users: PaginatedData<AdminUserItem>;
     activity_logs: PaginatedData<AdminActivityLogItem>;
     session_overview: AdminSessionOverview;
@@ -92,6 +98,7 @@ const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Home; superAdmi
     { id: 'orders', label: 'Orders & Payments', icon: CreditCard },
     { id: 'forms', label: 'Screening Form Builder', icon: SlidersHorizontal },
     { id: 'parent_access', label: 'Parent Access', icon: KeyRound },
+    { id: 'social_links', label: 'Social Media Links', icon: Share2 },
     { id: 'users', label: 'Users & Access', icon: Shield },
     { id: 'activity_logs', label: 'Activity Logs', icon: Activity },
     { id: 'database_control', label: 'Database Control', icon: Database, superAdminOnly: true },
@@ -558,6 +565,7 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
         <AdminOrdersManager
             v-else-if="activeTab === 'orders'"
             :orders="orders"
+            :payment-control="payment_control"
             :can-verify="permissions.orders.update"
             :initial-search="filters.order_search"
             :initial-status="filters.order_status"
@@ -580,7 +588,14 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             @navigate="visitDashboard"
         />
 
-        <!-- 8. Users & Co-Admin Access Tab -->
+        <!-- 8. Social Media Links Tab -->
+        <AdminSocialLinksManager
+            v-else-if="activeTab === 'social_links'"
+            :social-links="social_links"
+            :permissions="permissions.social_links"
+        />
+
+        <!-- 9. Users & Co-Admin Access Tab -->
         <AdminUsersManager
             v-else-if="activeTab === 'users'"
             :users="users"

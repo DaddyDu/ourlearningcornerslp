@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Public;
 
+use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Enrollment;
+use App\Models\Order;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -73,6 +75,23 @@ class CheckoutRequest extends FormRequest
 
                 if ($alreadyEnrolled) {
                     $validator->errors()->add('workshop_id', 'You are already enrolled in this workshop.');
+
+                    return;
+                }
+
+                $existingOrder = Order::query()
+                    ->where('user_id', $user->id)
+                    ->where('workshop_id', $this->integer('workshop_id'))
+                    ->whereIn('status', [OrderStatus::Pending, OrderStatus::Paid])
+                    ->latest('id')
+                    ->first();
+
+                if ($existingOrder !== null) {
+                    $message = $existingOrder->status === OrderStatus::Pending
+                        ? "This workshop is already registered (Ref: {$existingOrder->reference_number}) and waiting for payment/confirmation."
+                        : 'You have already registered and paid for this workshop.';
+
+                    $validator->errors()->add('workshop_id', $message);
                 }
             },
         ];

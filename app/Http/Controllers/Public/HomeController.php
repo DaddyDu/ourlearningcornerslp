@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\ContactRequest;
 use App\Models\Faq;
+use App\Models\PaymentSetting;
+use App\Models\SocialLink;
 use App\Models\Testimonial;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
@@ -105,12 +107,20 @@ class HomeController extends Controller
             ->published()
             ->get(['id', 'author_name', 'relationship', 'quote']);
 
+        $socialLinks = SocialLink::query()
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'platform', 'label', 'url']);
+
         return Inertia::render('Welcome', [
             'workshops' => $workshops,
             'faqs' => $faqs,
             'testimonials' => $testimonials,
+            'socialLinks' => $socialLinks,
             'paymentMethods' => $paymentGateway->paymentMethodOptions(),
-            'paymongoEnabled' => $paymentGateway->isConfigured(),
+            'paymongoEnabled' => $paymentGateway->shouldUseGateway(),
+            'paymentMode' => PaymentSetting::current()->mode,
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\LearningMaterialController as AdminLearningMateri
 use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\ParentAccessController;
 use App\Http\Controllers\Admin\ScreeningQuestionController;
+use App\Http\Controllers\Admin\SocialLinkController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WorkshopManagementController;
 use App\Http\Controllers\Parent\DashboardController as ParentDashboardController;
@@ -24,6 +25,7 @@ Route::post('/contact', [HomeController::class, 'contact'])->name('contact.store
 
 Route::get('/workshops/{workshop:slug}/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::get('/checkout/payment-qr', [CheckoutController::class, 'qrImage'])->name('checkout.qr-image');
 Route::post('/webhooks/payment', PaymentWebhookController::class)->name('webhooks.payment');
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -96,6 +98,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/orders/{order}/verify', [OrderManagementController::class, 'verify'])
             ->middleware('admin.permission:orders,update')
             ->name('orders.verify');
+        Route::post('/payment-control', [OrderManagementController::class, 'updatePaymentControl'])
+            ->middleware('admin.permission:orders,update')
+            ->name('payment-control.update');
 
         Route::post('/screening-questions', [ScreeningQuestionController::class, 'store'])
             ->middleware('admin.permission:forms,write')
@@ -106,6 +111,16 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/screening-questions/{question}', [ScreeningQuestionController::class, 'destroy'])
             ->middleware('admin.permission:forms,delete')
             ->name('screening-questions.destroy');
+
+        Route::post('/social-links', [SocialLinkController::class, 'store'])
+            ->middleware('admin.permission:social_links,write')
+            ->name('social-links.store');
+        Route::put('/social-links/{socialLink}', [SocialLinkController::class, 'update'])
+            ->middleware('admin.permission:social_links,update')
+            ->name('social-links.update');
+        Route::delete('/social-links/{socialLink}', [SocialLinkController::class, 'destroy'])
+            ->middleware('admin.permission:social_links,delete')
+            ->name('social-links.destroy');
 
         Route::post('/users', [UserManagementController::class, 'store'])
             ->middleware('admin.permission:users,write')
