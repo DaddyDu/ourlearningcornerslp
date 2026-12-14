@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\CheckoutRequest;
 use App\Models\Order;
+use App\Models\PaymentSetting;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
@@ -20,9 +21,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CheckoutController extends Controller
 {
@@ -86,7 +89,8 @@ class CheckoutController extends Controller
                 'variants' => $variants,
             ],
             'paymentMethods' => $paymentGateway->paymentMethodOptions(),
-            'paymongoEnabled' => $paymentGateway->isConfigured(),
+            'paymongoEnabled' => $paymentGateway->shouldUseGateway(),
+            'paymentMode' => PaymentSetting::current()->mode,
         ]);
     }
 
@@ -138,12 +142,16 @@ class CheckoutController extends Controller
             ]);
         });
 
-        if ($paymentGateway->isConfigured()) {
+        if ($paymentGateway->shouldUseGateway()) {
             $session = $paymentGateway->createCheckoutSession($order);
 
             if ($session !== null) {
                 return Inertia::location($session['checkout_url']);
             }
+        }
+
+        if ($request->boolean('popup')) {
+            return back()->with('orderPopup', $this->buildOrderPayload($order, $paymentGateway));
         }
 
         return redirect()->route('checkout.order', $order);
@@ -160,7 +168,7 @@ class CheckoutController extends Controller
         if (
             $request->query('paymongo') === 'success'
             && $order->status !== OrderStatus::Paid
-            && $paymentGateway->isConfigured()
+            && $paymentGateway->shouldUseGateway()
             && $order->gateway_transaction_id !== null
         ) {
             $verification = $paymentGateway->verifyCheckoutSession($order->gateway_transaction_id);
@@ -183,9 +191,27 @@ class CheckoutController extends Controller
             }
         }
 
-        $order->load(['workshop', 'enrollment']);
-
         return Inertia::render('CheckoutOrder', [
+            ...$this->buildOrderPayload($order, $paymentGateway),
+            'paymongoStatus' => $request->query('paymongo'),
+        ]);
+    }
+
+    /**
+     * @return array{
+     *     order: array<string, mixed>,
+     *     instructions: array<string, string>,
+     *     paymentMode: string,
+     *     qrPayment: array<string, string|null>|null,
+     *     paymongoEnabled: bool
+     * }
+     */
+    protected function buildOrderPayload(Order $order, PaymentGatewayService $paymentGateway): array
+    {
+        $order->loadMissing(['workshop', 'enrollment']);
+        $paymentSetting = PaymentSetting::current();
+
+        return [
             'order' => [
                 'id' => $order->id,
                 'reference_number' => $order->reference_number,
@@ -203,9 +229,30 @@ class CheckoutController extends Controller
                 ],
             ],
             'instructions' => $paymentGateway->buildPaymentInstructions($order),
-            'paymongoEnabled' => $paymentGateway->isConfigured(),
-            'paymongoStatus' => $request->query('paymongo'),
-        ]);
+            'paymentMode' => $paymentSetting->mode,
+            'qrPayment' => $paymentSetting->isQrManual() ? [
+                'label' => $paymentSetting->qr_label,
+                'account_name' => $paymentSetting->qr_account_name,
+                'account_number' => $paymentSetting->qr_account_number,
+                'instructions' => $paymentSetting->qr_instructions,
+                'image_url' => $paymentSetting->qr_image_path !== null
+                    ? route('checkout.qr-image', ['v' => $paymentSetting->updated_at?->timestamp ?? 1])
+                    : null,
+            ] : null,
+            'paymongoEnabled' => $paymentGateway->shouldUseGateway(),
+        ];
+    }
+
+    public function qrImage(): StreamedResponse
+    {
+        $setting = PaymentSetting::current();
+
+        abort_if(
+            $setting->qr_image_path === null || ! Storage::disk('local')->exists($setting->qr_image_path),
+            404,
+        );
+
+        return Storage::disk('local')->response($setting->qr_image_path);
     }
 
     public function verify(
@@ -215,7 +262,13 @@ class CheckoutController extends Controller
     ): SymfonyResponse {
         abort_unless($order->user_id === Auth::id(), 403);
 
-        if ($paymentGateway->isConfigured()) {
+        if ($paymentGateway->isQrManualMode()) {
+            return back()->withErrors([
+                'payment' => 'Your payment is awaiting admin validation. Once verified, you will receive an email confirmation.',
+            ]);
+        }
+
+        if ($paymentGateway->shouldUseGateway()) {
             if ($order->gateway_transaction_id === null) {
                 $session = $paymentGateway->createCheckoutSession($order);
 

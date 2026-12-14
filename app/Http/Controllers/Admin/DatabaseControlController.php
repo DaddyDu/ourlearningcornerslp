@@ -32,6 +32,7 @@ class DatabaseControlController extends Controller
             'saved_resources' => ['label' => 'Saved Resources', 'description' => 'Parent bookmarked materials'],
             'faqs' => ['label' => 'FAQs', 'description' => 'Published frequently asked questions'],
             'testimonials' => ['label' => 'Testimonials', 'description' => 'Published family testimonials'],
+            'social_links' => ['label' => 'Social Media Links', 'description' => 'Public social media links shown in the Contact section'],
             'activity_logs' => ['label' => 'Activity Logs', 'description' => 'Audit trail of user and admin actions'],
             'jobs' => ['label' => 'Queued Jobs', 'description' => 'Pending background notification/queue jobs'],
             'failed_jobs' => ['label' => 'Failed Jobs', 'description' => 'Failed background queue jobs'],

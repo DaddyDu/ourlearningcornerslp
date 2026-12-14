@@ -12,6 +12,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'Welcome' ||
+                name === 'LicenseExpired' ||
                 name === 'auth/Login' ||
                 name === 'auth/Register' ||
                 name.startsWith('Admin/') ||

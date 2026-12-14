@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Calendar, Info, ShieldCheck, X } from '@lucide/vue';
+import { ArrowRight, Calendar, Info, QrCode, ShieldCheck, X } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { store as checkoutStore, show as checkoutShow } from '@/routes/checkout';
@@ -11,6 +11,7 @@ const props = defineProps<{
     workshop: PublicWorkshop | null;
     paymentMethods: PaymentMethodOption[];
     paymongoEnabled?: boolean;
+    paymentMode?: 'gateway' | 'qr_manual';
 }>();
 
 const emit = defineEmits<{
@@ -19,11 +20,13 @@ const emit = defineEmits<{
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
+const isQrManual = computed(() => props.paymentMode === 'qr_manual');
 
 const form = useForm({
     workshop_id: props.workshop?.id ?? 0,
     workshop_variant_id: null as number | null,
-    payment_method: 'gcash',
+    payment_method: props.paymentMethods?.[0]?.value ?? 'gcash',
+    popup: true,
     name: '',
     email: '',
     phone: '',
@@ -46,6 +49,7 @@ watch(
         if (workshop) {
             form.workshop_id = workshop.id;
             form.workshop_variant_id = workshop.variants?.[0]?.id ?? null;
+            form.payment_method = props.paymentMethods?.[0]?.value ?? 'gcash';
             form.terms_accepted = false;
             form.clearErrors();
         }
@@ -56,6 +60,9 @@ watch(
 function submit(): void {
     form.post(checkoutStore.url(), {
         preserveScroll: true,
+        onSuccess: () => {
+            emit('close');
+        },
     });
 }
 
@@ -332,13 +339,44 @@ function formatPeso(amount: number): string {
                                 {{ variants.length > 0 ? '3. Payment method' : '2. Payment method' }}
                             </h3>
                             <span
+                                v-if="isQrManual"
+                                class="inline-flex items-center gap-1 rounded-full bg-[#E6F7F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#0EA5A4]"
+                            >
+                                <QrCode class="h-3 w-3" />
+                                QR Payment · Admin Validated
+                            </span>
+                            <span
+                                v-else
                                 class="inline-flex items-center gap-1 rounded-full bg-[#E6F7F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#0EA5A4]"
                             >
                                 <ShieldCheck class="h-3 w-3" />
                                 Secured by PayMongo
                             </span>
                         </div>
-                        <div class="grid gap-2.5 sm:grid-cols-2">
+
+                        <div
+                            v-if="isQrManual"
+                            class="rounded-2xl border-2 border-[#0EA5A4]/40 bg-[#F4F8FB] p-4"
+                        >
+                            <div class="flex items-start gap-3">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F7F7] text-[#0EA5A4]">
+                                    <QrCode class="h-4 w-4" />
+                                </span>
+                                <div>
+                                    <p class="text-sm font-bold text-[#1A3668]">
+                                        {{ paymentMethods[0]?.label ?? 'Bank / E-Wallet QR Payment' }}
+                                    </p>
+                                    <p class="mt-0.5 text-xs leading-relaxed text-[#475569]">
+                                        {{ paymentMethods[0]?.description }}
+                                    </p>
+                                    <p class="mt-1.5 text-[11px] font-medium text-[#0EA5A4]">
+                                        Click <strong>Complete Registration</strong> below to view the QR code and complete your payment.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-else class="grid gap-2.5 sm:grid-cols-2">
                             <label
                                 v-for="method in paymentMethods"
                                 :key="method.value"

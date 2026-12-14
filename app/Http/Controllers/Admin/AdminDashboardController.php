@@ -9,19 +9,22 @@ use App\Models\ActivityLog;
 use App\Models\Enrollment;
 use App\Models\LearningMaterial;
 use App\Models\Order;
+use App\Models\PaymentSetting;
 use App\Models\ScreeningQuestion;
+use App\Models\SocialLink;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
 use App\Models\WorkshopSession;
 use App\Models\WorkshopVariant;
+use App\Services\PaymentGatewayService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PaymentGatewayService $paymentGateway): Response
     {
         $totalRevenue = (float) Order::query()->paid()->sum('amount');
         $activeEnrollments = Enrollment::query()->count();
@@ -192,44 +195,79 @@ class AdminDashboardController extends Controller
                 'has_enrollment' => $order->enrollment !== null,
             ]);
 
+        $requestedWorkshopId = $request->integer('workshop_id');
         $requestedSessionId = $request->integer('session_id');
         /** @var WorkshopSession|null $selectedSession */
         $selectedSession = $requestedSessionId > 0
             ? WorkshopSession::query()->find($requestedSessionId)
-            : $workshops->first()?->sessions->first();
+            : null;
 
-        $sessionParticipants = $selectedSession !== null
-            ? Enrollment::query()
+        /** @var Workshop|null $selectedWorkshop */
+        $selectedWorkshop = $selectedSession !== null
+            ? ($workshops->firstWhere('id', $selectedSession->workshop_id) ?? Workshop::query()->find($selectedSession->workshop_id))
+            : ($requestedWorkshopId > 0
+                ? ($workshops->firstWhere('id', $requestedWorkshopId) ?? Workshop::query()->find($requestedWorkshopId))
+                : $workshops->first());
+
+        $isRecordedWorkshopSelected = $selectedWorkshop !== null && $selectedWorkshop->isRecordedSeminar();
+
+        if ($isRecordedWorkshopSelected) {
+            $selectedSession = null;
+
+            $sessionParticipants = Enrollment::query()
                 ->with(['user', 'workshop', 'group', 'screeningResponse'])
-                ->where('workshop_id', $selectedSession->workshop_id)
-                ->when(
-                    $selectedSession->workshop_group_id !== null,
-                    fn ($query) => $query->where('workshop_group_id', $selectedSession->workshop_group_id),
-                    fn ($query) => $query->where('onboarding_stage', OnboardingStage::GroupAssigned),
-                )
+                ->where('workshop_id', $selectedWorkshop->id)
                 ->latest()
                 ->paginate(10, ['*'], 'session_participants_page')
                 ->withQueryString()
-                ->through($formatEnrollment)
-            : Enrollment::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_participants_page');
+                ->through($formatEnrollment);
 
-        $sessionMaterials = $selectedSession !== null
-            ? LearningMaterial::query()
+            $sessionMaterials = LearningMaterial::query()
                 ->with(['workshop', 'group'])
                 ->withCount('savedResources')
-                ->where('workshop_id', $selectedSession->workshop_id)
-                ->when(
-                    $selectedSession->workshop_group_id !== null,
-                    fn ($query) => $query->where(function ($sub) use ($selectedSession): void {
-                        $sub->whereNull('workshop_group_id')
-                            ->orWhere('workshop_group_id', $selectedSession->workshop_group_id);
-                    }),
-                )
+                ->where('workshop_id', $selectedWorkshop->id)
                 ->latest()
                 ->paginate(10, ['*'], 'session_materials_page')
                 ->withQueryString()
-                ->through($formatMaterial)
-            : LearningMaterial::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_materials_page');
+                ->through($formatMaterial);
+        } else {
+            if ($selectedSession === null) {
+                $selectedSession = $selectedWorkshop?->sessions->first();
+            }
+
+            $sessionParticipants = $selectedSession !== null
+                ? Enrollment::query()
+                    ->with(['user', 'workshop', 'group', 'screeningResponse'])
+                    ->where('workshop_id', $selectedSession->workshop_id)
+                    ->when(
+                        $selectedSession->workshop_group_id !== null,
+                        fn ($query) => $query->where('workshop_group_id', $selectedSession->workshop_group_id),
+                        fn ($query) => $query->where('onboarding_stage', OnboardingStage::GroupAssigned),
+                    )
+                    ->latest()
+                    ->paginate(10, ['*'], 'session_participants_page')
+                    ->withQueryString()
+                    ->through($formatEnrollment)
+                : Enrollment::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_participants_page');
+
+            $sessionMaterials = $selectedSession !== null
+                ? LearningMaterial::query()
+                    ->with(['workshop', 'group'])
+                    ->withCount('savedResources')
+                    ->where('workshop_id', $selectedSession->workshop_id)
+                    ->when(
+                        $selectedSession->workshop_group_id !== null,
+                        fn ($query) => $query->where(function ($sub) use ($selectedSession): void {
+                            $sub->whereNull('workshop_group_id')
+                                ->orWhere('workshop_group_id', $selectedSession->workshop_group_id);
+                        }),
+                    )
+                    ->latest()
+                    ->paginate(10, ['*'], 'session_materials_page')
+                    ->withQueryString()
+                    ->through($formatMaterial)
+                : LearningMaterial::query()->whereRaw('1 = 0')->paginate(10, ['*'], 'session_materials_page');
+        }
 
         /** @var User $currentUser */
         $currentUser = $request->user();
@@ -289,6 +327,23 @@ class AdminDashboardController extends Controller
                 ])
             : User::query()->whereRaw('1 = 0')->paginate(15, ['*'], 'parents_page');
 
+        $socialLinks = $currentUser->hasAdminPermission('social_links', 'read')
+            ? SocialLink::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (SocialLink $link): array => [
+                    'id' => $link->id,
+                    'platform' => $link->platform,
+                    'label' => $link->label,
+                    'url' => $link->url,
+                    'is_active' => $link->is_active,
+                    'sort_order' => $link->sort_order,
+                ])
+                ->values()
+                ->all()
+            : [];
+
         $logSearch = $request->string('log_search')->trim()->toString();
         $logModuleFilter = $request->string('log_module', 'all')->toString();
         $logActionFilter = $request->string('log_action', 'all')->toString();
@@ -322,12 +377,25 @@ class AdminDashboardController extends Controller
                 ])
             : ActivityLog::query()->whereRaw('1 = 0')->paginate(20, ['*'], 'logs_page');
 
+        $paymentSetting = PaymentSetting::current();
+
         return Inertia::render('Admin/Dashboard', [
             'is_super_admin' => $currentUser->isSuperAdmin(),
             'permissions' => $permissions,
             'database_tables' => $currentUser->isSuperAdmin()
                 ? DatabaseControlController::tableSummaries()
                 : [],
+            'payment_control' => [
+                'mode' => $paymentSetting->mode,
+                'paymongo_configured' => $paymentGateway->isConfigured(),
+                'qr_label' => $paymentSetting->qr_label,
+                'qr_account_name' => $paymentSetting->qr_account_name,
+                'qr_account_number' => $paymentSetting->qr_account_number,
+                'qr_instructions' => $paymentSetting->qr_instructions,
+                'qr_image_url' => $paymentSetting->qr_image_path !== null
+                    ? route('checkout.qr-image', ['v' => $paymentSetting->updated_at?->timestamp ?? 1])
+                    : null,
+            ],
             'kpis' => [
                 'total_revenue' => $totalRevenue,
                 'active_enrollments' => $activeEnrollments,
@@ -342,11 +410,13 @@ class AdminDashboardController extends Controller
             'enrollments' => $enrollments,
             'pending_reviews_preview' => $pendingReviewsPreview,
             'materials' => $materials,
+            'social_links' => $socialLinks,
             'orders' => $orders,
             'parent_accounts' => $parentAccounts,
             'users' => $users,
             'activity_logs' => $activityLogs,
             'session_overview' => [
+                'workshop_id' => $selectedWorkshop?->id,
                 'session_id' => $selectedSession?->id,
                 'participants' => $sessionParticipants,
                 'materials' => $sessionMaterials,

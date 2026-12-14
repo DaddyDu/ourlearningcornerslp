@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'license_code' => env('APP_LICENSE_CODE'),
+
 ];

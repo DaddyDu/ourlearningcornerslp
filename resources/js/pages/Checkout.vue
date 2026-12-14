@@ -1,29 +1,44 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Calendar, Info, ShieldCheck } from '@lucide/vue';
-import { computed } from 'vue';
+import { ArrowLeft, ArrowRight, Calendar, Info, QrCode, ShieldCheck } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import Navbar from '@/components/public/Navbar.vue';
+import OrderPaymentModal from '@/components/public/OrderPaymentModal.vue';
 import { home } from '@/routes';
 import { store as checkoutStore } from '@/routes/checkout';
-import type { PaymentMethodOption, PublicWorkshop } from '@/types/workshop';
+import type { OrderPopupPayload, PaymentMethodOption, PublicWorkshop } from '@/types/workshop';
 import termsPdf from '../../assets/terms_and_condition/Our_Learning_Corner_Recorded_Seminars_Terms_and_Conditions.pdf';
 
 const props = defineProps<{
     workshop: PublicWorkshop;
     paymentMethods: PaymentMethodOption[];
     paymongoEnabled?: boolean;
+    paymentMode?: 'gateway' | 'qr_manual';
 }>();
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
+const isQrManual = computed(() => props.paymentMode === 'qr_manual');
+const activeOrderPopup = ref<OrderPopupPayload | null>(null);
+
+watch(
+    () => (page.props.flash as { orderPopup?: OrderPopupPayload | null } | undefined)?.orderPopup ?? null,
+    (popup) => {
+        if (popup) {
+            activeOrderPopup.value = popup;
+        }
+    },
+    { immediate: true },
+);
 
 const variants = computed(() => props.workshop.variants ?? []);
 
 const form = useForm({
     workshop_id: props.workshop.id,
     workshop_variant_id: props.workshop.variants?.[0]?.id ?? null,
-    payment_method: 'gcash',
+    payment_method: props.paymentMethods?.[0]?.value ?? 'gcash',
+    popup: true,
     name: '',
     email: '',
     phone: '',
@@ -319,13 +334,44 @@ function formatPeso(amount: number): string {
                                         {{ variants.length > 0 ? '3. Payment method' : '2. Payment method' }}
                                     </h2>
                                     <span
+                                        v-if="isQrManual"
+                                        class="inline-flex items-center gap-1 rounded-full bg-[#E6F7F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#0EA5A4]"
+                                    >
+                                        <QrCode class="h-3 w-3" />
+                                        QR Payment · Admin Validated
+                                    </span>
+                                    <span
+                                        v-else
                                         class="inline-flex items-center gap-1 rounded-full bg-[#E6F7F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#0EA5A4]"
                                     >
                                         <ShieldCheck class="h-3 w-3" />
                                         Secured by PayMongo
                                     </span>
                                 </div>
-                                <div class="grid gap-2.5 sm:grid-cols-2">
+
+                                <div
+                                    v-if="isQrManual"
+                                    class="rounded-2xl border-2 border-[#0EA5A4]/40 bg-[#F4F8FB] p-4"
+                                >
+                                    <div class="flex items-start gap-3">
+                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F7F7] text-[#0EA5A4]">
+                                            <QrCode class="h-4 w-4" />
+                                        </span>
+                                        <div>
+                                            <p class="text-sm font-bold text-[#1A3668]">
+                                                {{ paymentMethods[0]?.label ?? 'Bank / E-Wallet QR Payment' }}
+                                            </p>
+                                            <p class="mt-0.5 text-xs leading-relaxed text-[#475569]">
+                                                {{ paymentMethods[0]?.description }}
+                                            </p>
+                                            <p class="mt-1.5 text-[11px] font-medium text-[#0EA5A4]">
+                                                Click <strong>Complete Registration</strong> below to view the QR code and complete your payment.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div v-else class="grid gap-2.5 sm:grid-cols-2">
                                     <label
                                         v-for="method in paymentMethods"
                                         :key="method.value"
@@ -457,5 +503,10 @@ function formatPeso(amount: number): string {
                 </div>
             </div>
         </main>
+
+        <OrderPaymentModal
+            :order-popup="activeOrderPopup"
+            @close="activeOrderPopup = null"
+        />
     </div>
 </template>

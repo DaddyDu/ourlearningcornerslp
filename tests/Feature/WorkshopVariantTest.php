@@ -1,10 +1,15 @@
 <?php
 
+use App\Enums\LearningMaterialType;
+use App\Enums\OnboardingStage;
+use App\Models\LearningMaterial;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopVariant;
+use App\Services\EnrollmentStateService;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin can create, update, and delete multiple workshop pricing variants', function () {
     $admin = User::factory()->admin()->create();

@@ -4,6 +4,7 @@ use App\Enums\LearningMaterialType;
 use App\Enums\OnboardingStage;
 use App\Models\Enrollment;
 use App\Models\LearningMaterial;
+use App\Models\Order;
 use App\Models\SavedResource;
 use App\Models\ScreeningQuestion;
 use App\Models\User;
@@ -202,4 +203,40 @@ test('stage 3 parent can toggle saved resource bookmarks', function () {
         ->assertRedirect();
 
     expect(SavedResource::query()->where('user_id', $parent->id)->where('learning_material_id', $material->id)->exists())->toBeFalse();
+});
+
+test('parent dashboard lists only the authenticated users orders and transactions', function () {
+    $parent = User::factory()->create();
+    $otherParent = User::factory()->create();
+    $workshop = Workshop::factory()->create(['title' => 'Speech Play Lab']);
+
+    $paidOrder = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'reference_number' => 'OLC-PAID01',
+        'amount' => 3000,
+    ]);
+
+    $pendingOrder = Order::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'reference_number' => 'OLC-PEND02',
+        'amount' => 1500,
+    ]);
+
+    Order::factory()->paid()->create([
+        'user_id' => $otherParent->id,
+        'workshop_id' => $workshop->id,
+        'reference_number' => 'OLC-OTHER9',
+    ]);
+
+    $this->actingAs($parent)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Parent/Dashboard')
+            ->has('orders', 2)
+            ->where('orders.0.reference_number', $pendingOrder->reference_number)
+            ->where('orders.1.reference_number', $paidOrder->reference_number)
+        );
 });

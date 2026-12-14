@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\PaymentMethod;
 use App\Models\Order;
+use App\Models\PaymentSetting;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -19,6 +20,16 @@ class PaymentGatewayService
     public function isConfigured(): bool
     {
         return filled(config('services.paymongo.secret_key'));
+    }
+
+    public function isQrManualMode(): bool
+    {
+        return PaymentSetting::current()->isQrManual();
+    }
+
+    public function shouldUseGateway(): bool
+    {
+        return ! $this->isQrManualMode() && $this->isConfigured();
     }
 
     public function hasWebhookSecret(): bool
@@ -208,6 +219,24 @@ class PaymentGatewayService
      */
     public function paymentMethodOptions(): array
     {
+        if ($this->isQrManualMode()) {
+            $setting = PaymentSetting::current();
+            $label = filled($setting->qr_label)
+                ? (string) $setting->qr_label
+                : 'Bank / E-Wallet QR Payment';
+            $description = filled($setting->qr_instructions)
+                ? (string) $setting->qr_instructions
+                : 'Click Complete Registration to view our QR code, send your payment, and wait for admin validation.';
+
+            return [
+                [
+                    'value' => PaymentMethod::BankTransfer->value,
+                    'label' => $label,
+                    'description' => $description,
+                ],
+            ];
+        }
+
         return [
             [
                 'value' => PaymentMethod::Gcash->value,
@@ -239,6 +268,21 @@ class PaymentGatewayService
      */
     public function buildPaymentInstructions(Order $order): array
     {
+        if ($this->isQrManualMode()) {
+            $setting = PaymentSetting::current();
+            $instructions = filled($setting->qr_instructions)
+                ? (string) $setting->qr_instructions
+                : 'Scan the QR code below to send your payment, include your order reference number if possible, and wait for our admin team to validate your payment.';
+
+            return [
+                'reference_number' => $order->reference_number,
+                'amount' => $order->amount,
+                'currency' => $order->currency,
+                'payment_method' => $order->payment_method->value,
+                'instructions' => $instructions,
+            ];
+        }
+
         $instructions = match ($order->payment_method) {
             PaymentMethod::Gcash => 'You will be redirected to PayMongo to complete your GCash payment securely.',
             PaymentMethod::Maya => 'You will be redirected to PayMongo to complete your Maya payment securely.',

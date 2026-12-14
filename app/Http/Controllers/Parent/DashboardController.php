@@ -3,20 +3,27 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Enums\LearningMaterialType;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\LearningMaterial;
+use App\Models\Order;
+use App\Models\PaymentSetting;
 use App\Models\ScreeningQuestion;
 use App\Models\WorkshopSession;
 use App\Services\EnrollmentStateService;
+use App\Services\PaymentGatewayService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, EnrollmentStateService $enrollmentStateService): Response
-    {
+    public function index(
+        Request $request,
+        EnrollmentStateService $enrollmentStateService,
+        PaymentGatewayService $paymentGateway,
+    ): Response {
         $user = $request->user();
 
         $enrollments = $user->enrollments()
@@ -176,6 +183,40 @@ class DashboardController extends Controller
             }
         }
 
+        $paymentSetting = PaymentSetting::current();
+
+        $orders = $user->orders()
+            ->with(['workshop', 'variant', 'enrollment'])
+            ->latest('id')
+            ->get()
+            ->map(fn (Order $order): array => [
+                'id' => $order->id,
+                'reference_number' => $order->reference_number,
+                'workshop_title' => $order->workshop?->title ?? 'Workshop',
+                'workshop_slug' => $order->workshop?->slug ?? '',
+                'workshop_category' => $order->workshop?->category ?? '',
+                'recording_access_days' => $order->workshop?->recording_access_days ?? 90,
+                'variant_name' => $order->variant?->name,
+                'amount' => (float) $order->amount,
+                'currency' => $order->currency,
+                'payment_method' => $order->payment_method->value,
+                'payment_method_label' => $paymentSetting->isQrManual()
+                    ? ($paymentSetting->qr_label ?: 'QR Payment')
+                    : match ($order->payment_method) {
+                        PaymentMethod::Gcash => 'GCash',
+                        PaymentMethod::Maya => 'Maya',
+                        PaymentMethod::Card => 'Credit / Debit Card',
+                        PaymentMethod::BankTransfer => 'QR Ph / Online Banking',
+                    },
+                'status' => $order->status->value,
+                'gateway_transaction_id' => $order->gateway_transaction_id,
+                'has_enrollment' => $order->enrollment !== null,
+                'paid_at' => $order->paid_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+                'created_at' => $order->created_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Parent/Dashboard', [
             'enrollments' => $enrollments->map(fn (Enrollment $item): array => [
                 'id' => $item->id,
@@ -185,6 +226,18 @@ class DashboardController extends Controller
             'enrollment' => $enrollmentPayload,
             'sessions' => $sessions,
             'materials' => $materials,
+            'orders' => $orders,
+            'paymentMode' => $paymentSetting->mode,
+            'qrPayment' => $paymentSetting->isQrManual() ? [
+                'label' => $paymentSetting->qr_label,
+                'account_name' => $paymentSetting->qr_account_name,
+                'account_number' => $paymentSetting->qr_account_number,
+                'instructions' => $paymentSetting->qr_instructions,
+                'image_url' => $paymentSetting->qr_image_path !== null
+                    ? route('checkout.qr-image', ['v' => $paymentSetting->updated_at?->timestamp ?? 1])
+                    : null,
+            ] : null,
+            'paymongoEnabled' => $paymentGateway->shouldUseGateway(),
         ]);
     }
 }
