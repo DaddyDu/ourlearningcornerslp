@@ -460,15 +460,6 @@ function formatPeso(amount: number): string {
                             </span>
                             <ArrowRight class="h-4 w-4" />
                         </button>
-
-                        <div class="text-center">
-                            <Link
-                                :href="checkoutShow(workshop.slug)"
-                                class="text-xs font-medium text-[#0EA5A4] underline underline-offset-4 hover:text-[#0B8382]"
-                            >
-                                Open full registration page
-                            </Link>
-                        </div>
                     </div>
                 </form>
             </div>
