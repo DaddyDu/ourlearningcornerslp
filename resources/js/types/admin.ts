@@ -234,6 +234,20 @@ export interface AdminMaterialItem {
     saved_count: number;
 }
 
+export interface AdminFreeResourceItem {
+    id: number;
+    type: 'free_seminar' | 'free_printable' | 'professional_support';
+    title: string;
+    description: string | null;
+    file_path: string | null;
+    external_url: string | null;
+    button_label: string | null;
+    is_published: boolean;
+    sort_order: number;
+    stream_url: string | null;
+    download_url: string | null;
+}
+
 export interface AdminOrderItem {
     id: number;
     reference_number: string;

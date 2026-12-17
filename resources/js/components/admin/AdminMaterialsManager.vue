@@ -21,13 +21,21 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { destroy as destroyFreeResource, store as storeFreeResource, update as updateFreeResource } from '@/routes/admin/free-resources';
 import { destroy, store, update as updateMaterial } from '@/routes/admin/materials';
 import { download as downloadMaterial } from '@/routes/materials';
-import type { AdminMaterialItem, AdminModulePermissions, AdminWorkshopItem, PaginatedData } from '@/types/admin';
+import type {
+    AdminFreeResourceItem,
+    AdminMaterialItem,
+    AdminModulePermissions,
+    AdminWorkshopItem,
+    PaginatedData,
+} from '@/types/admin';
 
 const props = defineProps<{
     workshops: AdminWorkshopItem[];
     materials: PaginatedData<AdminMaterialItem>;
+    freeResources: AdminFreeResourceItem[];
     permissions?: AdminModulePermissions;
     initialWorkshopFilter?: string;
     initialSearch?: string;
@@ -211,6 +219,158 @@ function submitEdit(): void {
             },
         });
 }
+
+// --- Free Resources (Public — No Login Required) ---
+type FreeResourceType = 'free_seminar' | 'free_printable' | 'professional_support';
+
+const freeTypeFilter = ref<'all' | FreeResourceType>('all');
+const filteredFreeResources = computed(() =>
+    freeTypeFilter.value === 'all'
+        ? props.freeResources
+        : props.freeResources.filter((r) => r.type === freeTypeFilter.value),
+);
+
+function freeTypeLabel(type: FreeResourceType): string {
+    if (type === 'free_seminar') {
+        return 'Free Seminar (Video)';
+    }
+    if (type === 'free_printable') {
+        return 'Free Printable (Handout)';
+    }
+
+    return 'Find Professional Support';
+}
+
+const createFreeOpen = ref(false);
+const freeFileInputRef = ref<HTMLInputElement | null>(null);
+
+const freeForm = useForm<{
+    type: FreeResourceType;
+    title: string;
+    description: string;
+    file: File | null;
+    external_url: string;
+    button_label: string;
+    is_published: boolean;
+    sort_order: number;
+}>({
+    type: 'free_seminar',
+    title: '',
+    description: '',
+    file: null,
+    external_url: '',
+    button_label: '',
+    is_published: true,
+    sort_order: 1,
+});
+
+function openCreateFreeResource(): void {
+    freeForm.reset();
+    freeForm.type = 'free_seminar';
+    freeForm.is_published = true;
+    freeForm.sort_order = props.freeResources.length + 1;
+    freeForm.clearErrors();
+    if (freeFileInputRef.value) {
+        freeFileInputRef.value.value = '';
+    }
+    createFreeOpen.value = true;
+}
+
+function onFreeFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    freeForm.file = input.files?.[0] ?? null;
+}
+
+function submitCreateFreeResource(): void {
+    freeForm.post(storeFreeResource.url(), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            createFreeOpen.value = false;
+        },
+    });
+}
+
+const editingFreeResource = ref<AdminFreeResourceItem | null>(null);
+const editFreeFileInputRef = ref<HTMLInputElement | null>(null);
+
+const editFreeForm = useForm<{
+    type: FreeResourceType;
+    title: string;
+    description: string;
+    file: File | null;
+    external_url: string;
+    button_label: string;
+    is_published: boolean;
+    sort_order: number;
+}>({
+    type: 'free_seminar',
+    title: '',
+    description: '',
+    file: null,
+    external_url: '',
+    button_label: '',
+    is_published: true,
+    sort_order: 1,
+});
+
+function openEditFreeResource(item: AdminFreeResourceItem): void {
+    editingFreeResource.value = item;
+    editFreeForm.type = item.type;
+    editFreeForm.title = item.title;
+    editFreeForm.description = item.description ?? '';
+    editFreeForm.file = null;
+    editFreeForm.external_url = item.external_url ?? '';
+    editFreeForm.button_label = item.button_label ?? '';
+    editFreeForm.is_published = item.is_published;
+    editFreeForm.sort_order = item.sort_order;
+    editFreeForm.clearErrors();
+    if (editFreeFileInputRef.value) {
+        editFreeFileInputRef.value.value = '';
+    }
+}
+
+function onEditFreeFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    editFreeForm.file = input.files?.[0] ?? null;
+}
+
+function submitEditFreeResource(): void {
+    if (!editingFreeResource.value) {
+        return;
+    }
+
+    editFreeForm
+        .transform((data) => ({
+            ...data,
+            _method: 'put',
+        }))
+        .post(updateFreeResource.url(editingFreeResource.value.id), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                editingFreeResource.value = null;
+            },
+        });
+}
+
+const deleteFreeForm = useForm({});
+const deletingFreeResource = ref<AdminFreeResourceItem | null>(null);
+
+function confirmDeleteFreeResource(): void {
+    if (!deletingFreeResource.value) {
+        return;
+    }
+
+    deleteFreeForm.delete(destroyFreeResource.url(deletingFreeResource.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            deletingFreeResource.value = null;
+        },
+    });
+}
+
+const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
 </script>
 
 <template>
@@ -606,6 +766,377 @@ function submitEdit(): void {
             :src="playingMaterial ? downloadMaterial.url(playingMaterial.id, { query: { inline: 1 } }) : null"
             :download-url="playingMaterial ? downloadMaterial.url(playingMaterial.id) : null"
             @update:open="(open) => !open && (playingMaterial = null)"
+        />
+
+        <!-- Free Resources (Public — No Login Required) -->
+        <div class="overflow-hidden rounded-3xl border border-[#DCE7F0] bg-white shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] px-6 py-5">
+                <div>
+                    <span class="inline-flex items-center rounded-full bg-[#E6F7F7] px-2.5 py-0.5 text-[11px] font-semibold text-[#0EA5A4]">
+                        Public Page · /free-resources
+                    </span>
+                    <h2 class="mt-1 text-lg font-bold text-[#1A3668]">Free Resources</h2>
+                    <p class="text-xs text-[#475569]">
+                        Manage Free Seminars (videos), Free Printables (downloadable handouts), and Find Professional Support links accessible without logging in.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <select
+                        v-model="freeTypeFilter"
+                        class="rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2 text-xs font-medium text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                    >
+                        <option value="all">All Free Resource Types</option>
+                        <option value="free_seminar">Free Seminars (Videos)</option>
+                        <option value="free_printable">Free Printables (Handouts)</option>
+                        <option value="professional_support">Find Professional Support (Links)</option>
+                    </select>
+                    <button
+                        v-if="permissions?.write !== false"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
+                        @click="openCreateFreeResource"
+                    >
+                        <Plus class="h-3.5 w-3.5" />
+                        <span>Add Free Resource</span>
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="filteredFreeResources.length > 0" class="divide-y divide-[#E2ECF4]">
+                <div
+                    v-for="item in filteredFreeResources"
+                    :key="item.id"
+                    class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm transition hover:bg-[#F4F8FB]/60"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold text-[#1A3668]">{{ item.title }}</p>
+                        <p class="mt-0.5 text-xs text-[#475569]">
+                            {{ freeTypeLabel(item.type) }} ·
+                            <span :class="item.is_published ? 'font-semibold text-[#0EA5A4]' : 'text-amber-700'">
+                                {{ item.is_published ? 'Published' : 'Draft' }}
+                            </span>
+                            <span v-if="item.description"> · {{ item.description }}</span>
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <button
+                            v-if="item.type === 'free_seminar' && item.stream_url"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
+                            @click="playingFreeResource = item"
+                        >
+                            <PlayCircle class="h-3.5 w-3.5" />
+                            <span>Play Video</span>
+                        </button>
+                        <a
+                            v-else-if="item.type === 'free_printable' && item.download_url"
+                            :href="item.download_url"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-[#E6F7F7] px-3 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#0EA5A4] hover:text-white"
+                        >
+                            <FileText class="h-3.5 w-3.5" />
+                            <span>Download</span>
+                        </a>
+                        <a
+                            v-else-if="item.external_url"
+                            :href="item.external_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 rounded-full border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                        >
+                            <ExternalLink class="h-3.5 w-3.5" />
+                            <span>Open Link</span>
+                        </a>
+
+                        <DropdownMenu v-if="permissions?.update !== false || permissions?.delete !== false">
+                            <DropdownMenuTrigger as-child>
+                                <button
+                                    type="button"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F4F8FB] hover:text-[#1A3668]"
+                                    aria-label="Free resource actions"
+                                >
+                                    <MoreHorizontal class="h-4 w-4" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" class="w-40">
+                                <DropdownMenuItem v-if="permissions?.update !== false" @click="openEditFreeResource(item)">
+                                    <Pencil class="mr-2 h-3.5 w-3.5" />
+                                    Edit Resource
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator v-if="permissions?.delete !== false" />
+                                <DropdownMenuItem v-if="permissions?.delete !== false" class="text-red-600 focus:text-red-600" @click="deletingFreeResource = item">
+                                    <Trash2 class="mr-2 h-3.5 w-3.5" />
+                                    Delete
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                </div>
+            </div>
+            <p v-else class="px-6 py-10 text-center text-xs text-[#64748B]">
+                No free resources added yet. Click "Add Free Resource" to publish videos, printables, or professional directories.
+            </p>
+        </div>
+
+        <!-- Add Free Resource Dialog -->
+        <Dialog :open="createFreeOpen" @update:open="createFreeOpen = $event">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1A3668]">Add Free Resource</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        Published items appear on the public Free Resources page without requiring login.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitCreateFreeResource">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Resource Type</label>
+                            <select
+                                v-model="freeForm.type"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            >
+                                <option value="free_seminar">Free Seminar (Video)</option>
+                                <option value="free_printable">Free Printable (Handout)</option>
+                                <option value="professional_support">Find Professional Support (External Link)</option>
+                            </select>
+                            <InputError class="mt-1" :message="freeForm.errors.type" />
+                        </div>
+
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Sort Order</label>
+                            <input
+                                v-model.number="freeForm.sort_order"
+                                type="number"
+                                min="0"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="freeForm.errors.sort_order" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
+                        <input
+                            v-model="freeForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="freeForm.errors.title" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
+                        <textarea
+                            v-model="freeForm.description"
+                            rows="2"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="freeForm.errors.description" />
+                    </div>
+
+                    <div v-if="freeForm.type === 'free_seminar' || freeForm.type === 'free_printable'">
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">
+                            {{ freeForm.type === 'free_seminar' ? 'Upload Video File' : 'Upload Handout File (PDF / Image / Doc)' }}
+                        </label>
+                        <input
+                            ref="freeFileInputRef"
+                            type="file"
+                            required
+                            :accept="freeForm.type === 'free_seminar' ? 'video/*' : undefined"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs text-[#1A3668]"
+                            @change="onFreeFileChange"
+                        />
+                        <InputError class="mt-1" :message="freeForm.errors.file" />
+                    </div>
+
+                    <div v-if="freeForm.type === 'professional_support'" class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">External URL</label>
+                            <input
+                                v-model="freeForm.external_url"
+                                type="url"
+                                required
+                                placeholder="https://..."
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="freeForm.errors.external_url" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Button Label (Optional)</label>
+                            <input
+                                v-model="freeForm.button_label"
+                                type="text"
+                                placeholder="View Directory"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="freeForm.errors.button_label" />
+                        </div>
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="freeForm.is_published" type="checkbox" class="accent-[#0EA5A4]" />
+                        <span>Publish immediately</span>
+                    </label>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                            @click="createFreeOpen = false"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="freeForm.processing"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
+                        >
+                            {{ freeForm.processing ? 'Saving...' : 'Save Free Resource' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Free Resource Dialog -->
+        <Dialog :open="editingFreeResource !== null" @update:open="(open) => !open && (editingFreeResource = null)">
+            <DialogContent class="max-h-[90vh] overflow-y-auto border-[#DCE7F0] bg-[#F4F8FB] sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="text-[#1A3668]">Edit Free Resource</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        {{ freeTypeLabel(editFreeForm.type) }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form class="space-y-4" @submit.prevent="submitEditFreeResource">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Resource Type</label>
+                            <select
+                                v-model="editFreeForm.type"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            >
+                                <option value="free_seminar">Free Seminar (Video)</option>
+                                <option value="free_printable">Free Printable (Handout)</option>
+                                <option value="professional_support">Find Professional Support (External Link)</option>
+                            </select>
+                            <InputError class="mt-1" :message="editFreeForm.errors.type" />
+                        </div>
+
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Sort Order</label>
+                            <input
+                                v-model.number="editFreeForm.sort_order"
+                                type="number"
+                                min="0"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="editFreeForm.errors.sort_order" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Title</label>
+                        <input
+                            v-model="editFreeForm.title"
+                            type="text"
+                            required
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="editFreeForm.errors.title" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Description</label>
+                        <textarea
+                            v-model="editFreeForm.description"
+                            rows="2"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                        />
+                        <InputError class="mt-1" :message="editFreeForm.errors.description" />
+                    </div>
+
+                    <div v-if="editFreeForm.type === 'free_seminar' || editFreeForm.type === 'free_printable'">
+                        <label class="mb-1 block text-xs font-semibold text-[#1A3668]">
+                            Replace File (Optional)
+                        </label>
+                        <input
+                            ref="editFreeFileInputRef"
+                            type="file"
+                            :accept="editFreeForm.type === 'free_seminar' ? 'video/*' : undefined"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-1.5 text-xs text-[#1A3668]"
+                            @change="onEditFreeFileChange"
+                        />
+                        <InputError class="mt-1" :message="editFreeForm.errors.file" />
+                    </div>
+
+                    <div v-if="editFreeForm.type === 'professional_support'" class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">External URL</label>
+                            <input
+                                v-model="editFreeForm.external_url"
+                                type="url"
+                                required
+                                placeholder="https://..."
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="editFreeForm.errors.external_url" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-[#1A3668]">Button Label (Optional)</label>
+                            <input
+                                v-model="editFreeForm.button_label"
+                                type="text"
+                                placeholder="View Directory"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
+                            />
+                            <InputError class="mt-1" :message="editFreeForm.errors.button_label" />
+                        </div>
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-[#1A3668]">
+                        <input v-model="editFreeForm.is_published" type="checkbox" class="accent-[#0EA5A4]" />
+                        <span>Published</span>
+                    </label>
+
+                    <DialogFooter class="gap-2">
+                        <button
+                            type="button"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-4 py-2 text-xs font-semibold text-[#1A3668] hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                            @click="editingFreeResource = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editFreeForm.processing"
+                            class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
+                        >
+                            {{ editFreeForm.processing ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <ConfirmDeleteDialog
+            :open="deletingFreeResource !== null"
+            title="Delete Free Resource"
+            :description="`Are you sure you want to delete &quot;${deletingFreeResource?.title ?? ''}&quot;? This action cannot be undone.`"
+            :processing="deleteFreeForm.processing"
+            @update:open="(open) => !open && (deletingFreeResource = null)"
+            @confirm="confirmDeleteFreeResource"
+        />
+
+        <VideoPlayerDialog
+            :open="playingFreeResource !== null"
+            :title="playingFreeResource?.title ?? 'Free Seminar'"
+            :src="playingFreeResource?.stream_url ?? null"
+            :download-url="playingFreeResource?.download_url ?? null"
+            @update:open="(open) => !open && (playingFreeResource = null)"
         />
     </div>
 </template>

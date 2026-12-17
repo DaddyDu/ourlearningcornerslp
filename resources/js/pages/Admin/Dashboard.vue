@@ -45,6 +45,7 @@ import type {
     AdminDatabaseTableItem,
     AdminEnrollmentItem,
     AdminFilters,
+    AdminFreeResourceItem,
     AdminGroupItem,
     AdminKpis,
     AdminMaterialItem,
@@ -69,6 +70,7 @@ const props = defineProps<{
     pending_reviews_preview: AdminEnrollmentItem[];
     workshops: AdminWorkshopItem[];
     materials: PaginatedData<AdminMaterialItem>;
+    free_resources: AdminFreeResourceItem[];
     orders: PaginatedData<AdminOrderItem>;
     payment_control: AdminPaymentControl;
     parent_accounts: PaginatedData<AdminParentAccessItem>;
@@ -142,6 +144,7 @@ function visitDashboard(overrides: Record<string, string | number | null | undef
         log_search: props.filters.log_search,
         log_module: props.filters.log_module,
         log_action: props.filters.log_action,
+        ...(props.filters.workshop_id ? { workshop_id: props.filters.workshop_id } : {}),
         ...(props.filters.session_id ? { session_id: props.filters.session_id } : {}),
         ...overrides,
     };
@@ -555,6 +558,7 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             v-else-if="activeTab === 'materials'"
             :workshops="workshops"
             :materials="materials"
+            :free-resources="free_resources"
             :permissions="permissions.materials"
             :initial-workshop-filter="filters.material_workshop"
             :initial-search="filters.material_search"

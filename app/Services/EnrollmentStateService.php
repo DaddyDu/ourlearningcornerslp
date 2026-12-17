@@ -26,6 +26,7 @@ class EnrollmentStateService
         return DB::transaction(function () use ($order, $gatewayTransactionId): Enrollment {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()
+                ->with(['workshop', 'variant'])
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
@@ -204,7 +205,7 @@ class EnrollmentStateService
             return false;
         }
 
-        if (! $material->isVisibleToGroup($enrollment->workshop_group_id)) {
+        if (! $enrollment->workshop->isRecordedSeminar() && ! $material->isVisibleToGroup($enrollment->workshop_group_id)) {
             return false;
         }
 

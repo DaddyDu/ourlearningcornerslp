@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\DatabaseControlController;
 use App\Http\Controllers\Admin\EnrollmentReviewController;
+use App\Http\Controllers\Admin\FreeResourceController as AdminFreeResourceController;
 use App\Http\Controllers\Admin\LearningMaterialController as AdminLearningMaterialController;
 use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\ParentAccessController;
@@ -16,11 +17,14 @@ use App\Http\Controllers\Parent\SavedResourceController;
 use App\Http\Controllers\Parent\ScreeningSubmissionController;
 use App\Http\Controllers\Parent\SessionJoinController;
 use App\Http\Controllers\Public\CheckoutController;
+use App\Http\Controllers\Public\FreeResourceController as PublicFreeResourceController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\PaymentWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/free-resources', [PublicFreeResourceController::class, 'index'])->name('free-resources.index');
+Route::get('/free-resources/{freeResource}/file', [PublicFreeResourceController::class, 'file'])->name('free-resources.file');
 Route::post('/contact', [HomeController::class, 'contact'])->name('contact.store');
 
 Route::get('/workshops/{workshop:slug}/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
@@ -94,6 +98,16 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/materials/{material}', [AdminLearningMaterialController::class, 'destroy'])
             ->middleware('admin.permission:materials,delete')
             ->name('materials.destroy');
+
+        Route::post('/free-resources', [AdminFreeResourceController::class, 'store'])
+            ->middleware('admin.permission:materials,write')
+            ->name('free-resources.store');
+        Route::put('/free-resources/{freeResource}', [AdminFreeResourceController::class, 'update'])
+            ->middleware('admin.permission:materials,update')
+            ->name('free-resources.update');
+        Route::delete('/free-resources/{freeResource}', [AdminFreeResourceController::class, 'destroy'])
+            ->middleware('admin.permission:materials,delete')
+            ->name('free-resources.destroy');
 
         Route::post('/orders/{order}/verify', [OrderManagementController::class, 'verify'])
             ->middleware('admin.permission:orders,update')

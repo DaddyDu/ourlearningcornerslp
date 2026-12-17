@@ -743,8 +743,8 @@ function confirmDeleteMaterial(): void {
 
         <!-- Cohorts, Variants & Sessions Lists -->
         <div v-if="activeWorkshop" class="grid gap-6 lg:grid-cols-12">
-            <!-- Left Column: Pricing Variants + Cohort Groups -->
-            <div class="space-y-6 lg:col-span-4">
+            <!-- Left Column: Pricing Variants + Cohort Groups (for Live Workshops) -->
+            <div class="space-y-6" :class="isRecordedWorkshop ? 'lg:col-span-12' : 'lg:col-span-4'">
                 <!-- Pricing Variants -->
                 <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
                     <div class="flex items-center justify-between gap-2 pb-4">
@@ -825,8 +825,8 @@ function confirmDeleteMaterial(): void {
                     </p>
                 </div>
 
-                <!-- Cohort Groups -->
-                <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
+                <!-- Cohort Groups (Live Workshops Only) -->
+                <div v-if="!isRecordedWorkshop" class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
                     <div class="flex items-center justify-between gap-2 pb-4">
                         <div class="flex items-center gap-2">
                             <FolderPlus class="h-4 w-4 text-[#0EA5A4]" />
@@ -873,8 +873,8 @@ function confirmDeleteMaterial(): void {
                 </div>
             </div>
 
-            <!-- Live Sessions -->
-            <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs lg:col-span-8">
+            <!-- Live Sessions (Live Workshops Only) -->
+            <div v-if="!isRecordedWorkshop" class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs lg:col-span-8">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-4">
                     <div class="flex items-center gap-2">
                         <CalendarPlus class="h-4 w-4 text-[#E93578]" />
@@ -981,21 +981,31 @@ function confirmDeleteMaterial(): void {
             </div>
         </div>
 
-        <!-- Session Details: Segmented Participants & Materials Inspector -->
+        <!-- Session / Workshop Details: Segmented Participants & Materials Inspector -->
         <div
-            v-if="activeWorkshop && selectedSession"
+            v-if="activeWorkshop && (isRecordedWorkshop || selectedSession)"
             class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs"
         >
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2ECF4] pb-4">
                 <div>
                     <p class="text-[11px] font-semibold tracking-wider text-[#0EA5A4] uppercase">
-                        Session Workspace
+                        {{ isRecordedWorkshop ? 'Recorded Seminar Workspace' : 'Session Workspace' }}
                     </p>
                     <h3 class="mt-0.5 text-base font-bold text-[#1A3668]">
-                        #{{ selectedSession.session_number }} · {{ selectedSession.title }}
+                        <template v-if="isRecordedWorkshop">
+                            {{ activeWorkshop.title }}
+                        </template>
+                        <template v-else-if="selectedSession">
+                            #{{ selectedSession.session_number }} · {{ selectedSession.title }}
+                        </template>
                     </h3>
                     <p class="text-xs text-[#475569]">
-                        {{ selectedSession.group_name }} · {{ selectedSession.starts_label }}
+                        <template v-if="isRecordedWorkshop">
+                            {{ activeWorkshop.category }} · Auto-enrolled upon payment
+                        </template>
+                        <template v-else-if="selectedSession">
+                            {{ selectedSession.group_name }} · {{ selectedSession.starts_label }}
+                        </template>
                     </p>
                 </div>
 
@@ -1083,7 +1093,7 @@ function confirmDeleteMaterial(): void {
                     v-else
                     class="rounded-2xl border border-dashed border-[#DCE7F0] bg-[#F4F8FB] p-6 text-center text-xs text-[#64748B]"
                 >
-                    No participants are assigned to this session's cohort group yet.
+                    {{ isRecordedWorkshop ? 'No participants have enrolled in this recorded seminar yet.' : "No participants are assigned to this session's cohort group yet." }}
                 </p>
 
                 <AdminPagination
@@ -1093,7 +1103,13 @@ function confirmDeleteMaterial(): void {
                     :to="sessionOverview.participants.to"
                     :total="sessionOverview.participants.total"
                     item-label="participants"
-                    @change="emit('navigate', { session_id: selectedSession.id, session_participants_page: $event })"
+                    @change="
+                        emit('navigate', {
+                            workshop_id: activeWorkshop.id,
+                            ...(isRecordedWorkshop ? {} : { session_id: selectedSession?.id ?? null }),
+                            session_participants_page: $event,
+                        })
+                    "
                 />
             </div>
 
@@ -1190,7 +1206,13 @@ function confirmDeleteMaterial(): void {
                     :to="sessionOverview.materials.to"
                     :total="sessionOverview.materials.total"
                     item-label="materials"
-                    @change="emit('navigate', { session_id: selectedSession.id, session_materials_page: $event })"
+                    @change="
+                        emit('navigate', {
+                            workshop_id: activeWorkshop.id,
+                            ...(isRecordedWorkshop ? {} : { session_id: selectedSession?.id ?? null }),
+                            session_materials_page: $event,
+                        })
+                    "
                 />
             </div>
         </div>

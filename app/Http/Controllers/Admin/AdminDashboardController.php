@@ -7,6 +7,7 @@ use App\Enums\ScreeningFieldType;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
+use App\Models\FreeResource;
 use App\Models\LearningMaterial;
 use App\Models\Order;
 use App\Models\PaymentSetting;
@@ -197,23 +198,26 @@ class AdminDashboardController extends Controller
 
         $requestedWorkshopId = $request->integer('workshop_id');
         $requestedSessionId = $request->integer('session_id');
+
         /** @var WorkshopSession|null $selectedSession */
         $selectedSession = $requestedSessionId > 0
             ? WorkshopSession::query()->find($requestedSessionId)
             : null;
 
         /** @var Workshop|null $selectedWorkshop */
-        $selectedWorkshop = $selectedSession !== null
-            ? ($workshops->firstWhere('id', $selectedSession->workshop_id) ?? Workshop::query()->find($selectedSession->workshop_id))
-            : ($requestedWorkshopId > 0
-                ? ($workshops->firstWhere('id', $requestedWorkshopId) ?? Workshop::query()->find($requestedWorkshopId))
+        $selectedWorkshop = $requestedWorkshopId > 0
+            ? $workshops->firstWhere('id', $requestedWorkshopId)
+            : ($selectedSession !== null
+                ? $workshops->firstWhere('id', $selectedSession->workshop_id)
                 : $workshops->first());
 
-        $isRecordedWorkshopSelected = $selectedWorkshop !== null && $selectedWorkshop->isRecordedSeminar();
+        if ($selectedSession === null && $selectedWorkshop !== null && ! $selectedWorkshop->isRecordedSeminar()) {
+            $selectedSession = $selectedWorkshop->sessions->first();
+        }
 
-        if ($isRecordedWorkshopSelected) {
-            $selectedSession = null;
+        $isRecordedOverview = $selectedWorkshop !== null && $selectedWorkshop->isRecordedSeminar();
 
+        if ($isRecordedOverview) {
             $sessionParticipants = Enrollment::query()
                 ->with(['user', 'workshop', 'group', 'screeningResponse'])
                 ->where('workshop_id', $selectedWorkshop->id)
@@ -329,6 +333,32 @@ class AdminDashboardController extends Controller
                 ])
             : User::query()->whereRaw('1 = 0')->paginate(15, ['*'], 'parents_page');
 
+        $freeResources = $currentUser->hasAdminPermission('materials', 'read')
+            ? FreeResource::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (FreeResource $resource): array => [
+                    'id' => $resource->id,
+                    'type' => $resource->type,
+                    'title' => $resource->title,
+                    'description' => $resource->description,
+                    'file_path' => $resource->file_path,
+                    'external_url' => $resource->external_url,
+                    'button_label' => $resource->button_label,
+                    'is_published' => $resource->is_published,
+                    'sort_order' => $resource->sort_order,
+                    'stream_url' => $resource->file_path !== null
+                        ? route('free-resources.file', ['freeResource' => $resource, 'inline' => 1])
+                        : null,
+                    'download_url' => $resource->file_path !== null
+                        ? route('free-resources.file', $resource)
+                        : null,
+
+                ])
+                ->values()
+                ->all()
+            : [];
         $socialLinks = $currentUser->hasAdminPermission('social_links', 'read')
             ? SocialLink::query()
                 ->orderBy('sort_order')
@@ -412,6 +442,7 @@ class AdminDashboardController extends Controller
             'enrollments' => $enrollments,
             'pending_reviews_preview' => $pendingReviewsPreview,
             'materials' => $materials,
+            'free_resources' => $freeResources,
             'social_links' => $socialLinks,
             'orders' => $orders,
             'parent_accounts' => $parentAccounts,
@@ -437,6 +468,7 @@ class AdminDashboardController extends Controller
                 'log_search' => $logSearch,
                 'log_module' => $logModuleFilter,
                 'log_action' => $logActionFilter,
+                'workshop_id' => $selectedWorkshop?->id,
                 'session_id' => $selectedSession?->id,
             ],
             'workshops' => $workshops->map(fn (Workshop $workshop): array => [

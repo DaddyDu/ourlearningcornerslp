@@ -9,6 +9,7 @@ export interface ScreeningQuestionItem {
 export interface ParentEnrollment {
     id: number;
     onboarding_stage: 1 | 2 | 3;
+    is_recorded_seminar?: boolean;
     workshop: {
         id: number;
         title: string;
