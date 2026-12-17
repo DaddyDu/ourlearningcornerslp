@@ -29,9 +29,10 @@ class StoreLearningMaterialRequest extends FormRequest
             'type' => ['required', 'string', Rule::enum(LearningMaterialType::class)],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'file' => ['nullable', 'file', 'max:524288'],
+            'file' => ['nullable', 'file', 'max:1572864'],
             'external_url' => ['nullable', 'url', 'max:2048'],
             'is_published' => ['boolean'],
+            'has_pending_file' => ['nullable', 'boolean'],
         ];
     }
 
@@ -54,13 +55,19 @@ class StoreLearningMaterialRequest extends FormRequest
                     }
                 }
 
-                if ($this->input('type') === LearningMaterialType::Handout->value && ! $this->hasFile('file') && ! $this->filled('external_url')) {
+                if (
+                    $this->input('type') === LearningMaterialType::Handout->value
+                    && ! $this->hasFile('file')
+                    && ! $this->filled('external_url')
+                    && ! $this->boolean('has_pending_file')
+                ) {
                     $validator->errors()->add('file', 'A handout requires an uploaded file or external URL.');
                 }
 
                 if (in_array($this->input('type'), [LearningMaterialType::ResourceLink->value, LearningMaterialType::Recording->value], true)
                     && ! $this->filled('external_url')
                     && ! $this->hasFile('file')
+                    && ! $this->boolean('has_pending_file')
                 ) {
                     $validator->errors()->add('external_url', 'An external URL or file is required for this material type.');
                 }

@@ -232,6 +232,8 @@ export interface AdminMaterialItem {
     external_url: string | null;
     is_published: boolean;
     saved_count: number;
+    upload_status?: 'uploading' | 'processing' | 'ready' | 'failed';
+    upload_error?: string | null;
 }
 
 export interface AdminFreeResourceItem {
@@ -246,6 +248,8 @@ export interface AdminFreeResourceItem {
     sort_order: number;
     stream_url: string | null;
     download_url: string | null;
+    upload_status?: 'uploading' | 'processing' | 'ready' | 'failed';
+    upload_error?: string | null;
 }
 
 export interface AdminOrderItem {

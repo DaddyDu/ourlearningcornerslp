@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $file_path
  * @property string|null $external_url
  * @property bool $is_published
+ * @property string $upload_status
+ * @property string|null $upload_error
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,6 +38,8 @@ use Illuminate\Support\Carbon;
     'file_path',
     'external_url',
     'is_published',
+    'upload_status',
+    'upload_error',
 ])]
 class LearningMaterial extends Model
 {
@@ -47,6 +51,7 @@ class LearningMaterial extends Model
      */
     protected $attributes = [
         'is_published' => false,
+        'upload_status' => 'ready',
     ];
 
     /**

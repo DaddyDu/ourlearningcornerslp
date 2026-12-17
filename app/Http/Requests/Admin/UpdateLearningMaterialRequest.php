@@ -29,9 +29,10 @@ class UpdateLearningMaterialRequest extends FormRequest
             'type' => ['required', 'string', Rule::enum(LearningMaterialType::class)],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'file' => ['nullable', 'file', 'max:524288'],
+            'file' => ['nullable', 'file', 'max:1572864'],
             'external_url' => ['nullable', 'url', 'max:2048'],
             'is_published' => ['boolean'],
+            'has_pending_file' => ['nullable', 'boolean'],
         ];
     }
 
