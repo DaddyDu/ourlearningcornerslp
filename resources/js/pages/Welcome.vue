@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
     Award,
@@ -10,30 +10,33 @@ import {
     ChevronRight,
     ClipboardCheck,
     CreditCard,
+    ExternalLink,
+    Globe,
     HeartHandshake,
     Mail,
     MessageCircleHeart,
     PlayCircle,
     Search,
+    Share2,
     ShieldCheck,
     Sparkles,
     Users,
     Video,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
-import InputError from '@/components/InputError.vue';
 import AboutSection from '@/components/public/AboutSection.vue';
 import AdvocaciesSection from '@/components/public/AdvocaciesSection.vue';
 import CheckoutModal from '@/components/public/CheckoutModal.vue';
 import Navbar from '@/components/public/Navbar.vue';
+import OrderPaymentModal from '@/components/public/OrderPaymentModal.vue';
 import StatsSection from '@/components/public/StatsSection.vue';
 import WorkshopCard from '@/components/public/WorkshopCard.vue';
 import WorkshopCarousel from '@/components/public/WorkshopCarousel.vue';
 import WorkshopGallery from '@/components/public/WorkshopGallery.vue';
 import { login } from '@/routes';
-import { store as contactStore } from '@/routes/contact';
 import type {
     FaqItem,
+    OrderPopupPayload,
     PaymentMethodOption,
     PublicWorkshop,
     TestimonialItem,
@@ -43,12 +46,16 @@ const props = defineProps<{
     workshops: PublicWorkshop[];
     faqs: FaqItem[];
     testimonials: TestimonialItem[];
+    socialLinks?: Array<{
+        id: number;
+        platform: string;
+        label: string;
+        url: string;
+    }>;
     paymentMethods?: PaymentMethodOption[];
     paymongoEnabled?: boolean;
+    paymentMode?: 'gateway' | 'qr_manual';
 }>();
-
-const page = usePage();
-const flashStatus = computed(() => (page.props.flash as { status?: string } | undefined)?.status ?? null);
 
 const activeCategory = ref<string>('All Programs');
 const workshopSearch = ref<string>('');
@@ -56,6 +63,18 @@ const catalogPage = ref<number>(1);
 const CATALOG_PAGE_SIZE = 6;
 const openFaqId = ref<number | null>(props.faqs[0]?.id ?? null);
 const selectedWorkshop = ref<PublicWorkshop | null>(null);
+const page = usePage();
+const activeOrderPopup = ref<OrderPopupPayload | null>(null);
+
+watch(
+    () => (page.props.flash as { orderPopup?: OrderPopupPayload | null } | undefined)?.orderPopup ?? null,
+    (popup) => {
+        if (popup) {
+            activeOrderPopup.value = popup;
+        }
+    },
+    { immediate: true },
+);
 
 const categories = [
     'All Programs',
@@ -95,6 +114,34 @@ watch([activeCategory, workshopSearch], () => {
 });
 
 const featuredWorkshop = computed(() => props.workshops[0] ?? null);
+
+const featuredDiscount = computed(() => {
+    const variants = featuredWorkshop.value?.variants ?? [];
+    const discounted = variants.filter(
+        (v) => v.discounted_price !== null && v.discounted_price < v.price,
+    );
+
+    if (discounted.length === 0) {
+        return null;
+    }
+
+    const lowest = discounted.reduce((best, current) => {
+        const bestEff = best.discounted_price ?? best.price;
+        const currEff = current.discounted_price ?? current.price;
+
+        return currEff < bestEff ? current : best;
+    });
+
+    const original = lowest.price;
+    const sale = lowest.discounted_price ?? lowest.price;
+
+    return {
+        original,
+        sale,
+        percent: Math.round(((original - sale) / original) * 100),
+        savings: original - sale,
+    };
+});
 
 function categoryCount(category: string): number {
     if (category === 'All Programs') {
@@ -159,22 +206,6 @@ const defaultPaymentMethods: PaymentMethodOption[] = [
 const availablePaymentMethods = computed(() =>
     props.paymentMethods && props.paymentMethods.length > 0 ? props.paymentMethods : defaultPaymentMethods,
 );
-
-const contactForm = useForm({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-});
-
-function submitContact(): void {
-    contactForm.post(contactStore.url(), {
-        preserveScroll: true,
-        onSuccess: () => {
-            contactForm.reset();
-        },
-    });
-}
 
 function toggleFaq(id: number): void {
     openFaqId.value = openFaqId.value === id ? null : id;
@@ -316,8 +347,19 @@ const steps = [
 
                                 <div
                                     v-if="featuredWorkshop"
-                                    class="mt-4 rounded-2xl border border-[#E2ECF4] bg-[#F4F8FB] p-4"
+                                    class="mt-4 overflow-hidden rounded-2xl border border-[#E2ECF4] bg-[#F4F8FB]"
                                 >
+                                    <div
+                                        v-if="featuredDiscount"
+                                        class="flex items-center justify-between gap-2 bg-gradient-to-r from-[#E93578] to-[#F43F5E] px-4 py-1.5 text-[11px] font-bold text-white"
+                                    >
+                                        <span class="inline-flex items-center gap-1">
+                                            <Sparkles class="h-3 w-3" />
+                                            <span>Promo · Save {{ featuredDiscount.percent }}%</span>
+                                        </span>
+                                        <span>{{ formatPeso(featuredDiscount.savings) }} OFF</span>
+                                    </div>
+                                    <div class="p-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                                         <span class="rounded-full bg-[#E6F7F7] px-2.5 py-1 font-semibold text-[#0EA5A4]">
                                             {{ featuredWorkshop.category }}
@@ -342,7 +384,15 @@ const steps = [
                                     <div class="mt-4 flex items-center justify-between gap-3 border-t border-[#E2ECF4] pt-3">
                                         <div>
                                             <span class="text-[11px] font-medium text-[#64748B] uppercase">Fee</span>
-                                            <p class="text-xl font-extrabold text-[#1A3668]">
+                                            <div v-if="featuredDiscount" class="flex items-baseline gap-2">
+                                                <p class="text-xl font-extrabold text-[#E93578]">
+                                                    {{ formatPeso(featuredWorkshop.price) }}
+                                                </p>
+                                                <span class="text-xs font-semibold text-[#94A3B8] line-through">
+                                                    {{ formatPeso(featuredDiscount.original) }}
+                                                </span>
+                                            </div>
+                                            <p v-else class="text-xl font-extrabold text-[#1A3668]">
                                                 {{ formatPeso(featuredWorkshop.price) }}
                                             </p>
                                         </div>
@@ -354,6 +404,7 @@ const steps = [
                                             Reserve Your Slot
                                             <ArrowRight class="h-3.5 w-3.5" />
                                         </button>
+                                    </div>
                                     </div>
                                 </div>
 
@@ -641,10 +692,10 @@ const steps = [
                             Get in Touch
                         </p>
                         <h2 class="mt-1 text-3xl font-bold tracking-tight text-[#1A3668]">
-                            Questions for Teacher Jacq?
+                            Connect with Teacher Jacq
                         </h2>
                         <p class="mt-3 text-sm leading-relaxed text-[#475569]">
-                            Unsure which workshop fits your child best, or need help with GCash / bank transfer verification? Send us a message and we’ll respond within 1 business day.
+                            Unsure which workshop fits your child best, or need help with GCash / bank transfer verification? Reach out through our official channels or email us directly.
                         </p>
 
                         <div class="mt-6 flex items-center gap-3 rounded-2xl bg-[#F4F8FB] p-4 text-sm">
@@ -658,79 +709,56 @@ const steps = [
                         </div>
                     </div>
 
-                    <form class="space-y-4 lg:col-span-7" @submit.prevent="submitContact">
+                    <div class="lg:col-span-7">
+                        <p class="text-xs font-semibold tracking-wider text-[#0EA5A4] uppercase">
+                            Official Social Media & Community Channels
+                        </p>
+                        <h3 class="mt-1 text-lg font-bold text-[#1A3668]">
+                            Follow & Message Us Online
+                        </h3>
+
                         <div
-                            v-if="flashStatus"
-                            class="rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7] px-4 py-3 text-sm font-medium text-[#0EA5A4]"
+                            v-if="socialLinks && socialLinks.length > 0"
+                            class="mt-4 grid gap-3 sm:grid-cols-2"
                         >
-                            {{ flashStatus }}
+                            <a
+                                v-for="link in socialLinks"
+                                :key="link.id"
+                                :href="link.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="group flex items-center justify-between gap-3 rounded-2xl border border-[#DCE7F0] bg-[#F4F8FB] p-4 transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50"
+                            >
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0EA5A4] shadow-xs transition group-hover:bg-[#0EA5A4] group-hover:text-white">
+                                        <Share2 class="h-4 w-4" />
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-semibold tracking-wider text-[#0EA5A4] uppercase">
+                                            {{ link.platform }}
+                                        </p>
+                                        <p class="truncate text-sm font-semibold text-[#1A3668]">
+                                            {{ link.label }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <ExternalLink class="h-4 w-4 shrink-0 text-[#64748B] transition group-hover:text-[#0EA5A4]" />
+                            </a>
                         </div>
 
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label class="mb-1.5 block text-xs font-semibold text-[#1A3668]">
-                                    Your Name
-                                </label>
-                                <input
-                                    v-model="contactForm.name"
-                                    type="text"
-                                    required
-                                    placeholder="Maria Santos"
-                                    class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2.5 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
-                                />
-                                <InputError class="mt-1" :message="contactForm.errors.name" />
-                            </div>
-                            <div>
-                                <label class="mb-1.5 block text-xs font-semibold text-[#1A3668]">
-                                    Email Address
-                                </label>
-                                <input
-                                    v-model="contactForm.email"
-                                    type="email"
-                                    required
-                                    placeholder="you@example.com"
-                                    class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2.5 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
-                                />
-                                <InputError class="mt-1" :message="contactForm.errors.email" />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-[#1A3668]">
-                                Subject
-                            </label>
-                            <input
-                                v-model="contactForm.subject"
-                                type="text"
-                                required
-                                placeholder="Question about Nonconversant Group"
-                                class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2.5 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
-                            />
-                            <InputError class="mt-1" :message="contactForm.errors.subject" />
-                        </div>
-
-                        <div>
-                            <label class="mb-1.5 block text-xs font-semibold text-[#1A3668]">
-                                Message
-                            </label>
-                            <textarea
-                                v-model="contactForm.message"
-                                rows="4"
-                                required
-                                placeholder="Tell us a little about your child or question..."
-                                class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3.5 py-2.5 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none"
-                            />
-                            <InputError class="mt-1" :message="contactForm.errors.message" />
-                        </div>
-
-                        <button
-                            type="submit"
-                            :disabled="contactForm.processing"
-                            class="rounded-full bg-[#E93578] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667] disabled:opacity-60"
+                        <div
+                            v-else
+                            class="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-[#DCE7F0] bg-[#F4F8FB] p-6 text-sm text-[#475569]"
                         >
-                            {{ contactForm.processing ? 'Sending...' : 'Send Inquiry' }}
-                        </button>
-                    </form>
+                            <Globe class="h-5 w-5 shrink-0 text-[#0EA5A4]" />
+                            <span>
+                                Social media channels will be listed here soon. In the meantime, you can email us at
+                                <a href="mailto:teacherjacq@ourlearningcornerslp.com" class="font-semibold text-[#0EA5A4] hover:underline">
+                                    teacherjacq@ourlearningcornerslp.com
+                                </a>.
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -768,7 +796,13 @@ const steps = [
             :workshop="selectedWorkshop"
             :payment-methods="availablePaymentMethods"
             :paymongo-enabled="paymongoEnabled"
+            :payment-mode="paymentMode"
             @close="selectedWorkshop = null"
+        />
+
+        <OrderPaymentModal
+            :order-popup="activeOrderPopup"
+            @close="activeOrderPopup = null"
         />
     </div>
 </template>

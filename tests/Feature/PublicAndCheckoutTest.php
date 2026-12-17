@@ -324,3 +324,29 @@ test('checkout requires accepting terms and conditions', function () {
         ->assertRedirect(route('checkout.show', $workshop))
         ->assertSessionHasErrors('terms_accepted');
 });
+
+test('checkout prevents duplicate order when workshop already has a pending order for the customer', function () {
+    $user = User::factory()->create();
+    $workshop = Workshop::factory()->create(['price' => 3500]);
+
+    Order::factory()->create([
+        'user_id' => $user->id,
+        'workshop_id' => $workshop->id,
+        'reference_number' => 'OLC-DUP001',
+        'status' => OrderStatus::Pending,
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('checkout.show', $workshop))
+        ->post(route('checkout.store'), [
+            'workshop_id' => $workshop->id,
+            'payment_method' => 'bank_transfer',
+            'terms_accepted' => true,
+        ])
+        ->assertRedirect(route('checkout.show', $workshop))
+        ->assertSessionHasErrors([
+            'workshop_id' => 'This workshop is already registered (Ref: OLC-DUP001) and waiting for payment/confirmation.',
+        ]);
+
+    expect(Order::query()->where('user_id', $user->id)->where('workshop_id', $workshop->id)->count())->toBe(1);
+});

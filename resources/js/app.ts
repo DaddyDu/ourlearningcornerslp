@@ -15,6 +15,7 @@ void createInertiaApp({
                 name === 'FreeResources' ||
                 name === 'Checkout' ||
                 name === 'CheckoutOrder' ||
+                name === 'LicenseExpired' ||
                 name === 'auth/Login' ||
                 name === 'auth/Register' ||
                 name.startsWith('Admin/') ||

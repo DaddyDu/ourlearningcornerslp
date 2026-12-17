@@ -18,14 +18,25 @@ class ScreeningSubmissionController extends Controller
     ): RedirectResponse {
         /** @var array<int, array{question_id: int|string, value?: string|null}> $rawAnswers */
         $rawAnswers = $request->validated('answers');
+        $disk = (string) config('filesystems.materials_disk', 'local');
 
-        $answers = array_values(array_map(
-            static fn (array $item): array => [
-                'question_id' => (int) $item['question_id'],
-                'value' => trim((string) ($item['value'] ?? '')),
-            ],
-            $rawAnswers,
-        ));
+        $answers = [];
+        foreach ($rawAnswers as $index => $item) {
+            $questionId = (int) $item['question_id'];
+            $value = trim((string) ($item['value'] ?? ''));
+
+            if ($request->hasFile("answers.{$index}.file")) {
+                $stored = $request->file("answers.{$index}.file")?->store("screening-responses/{$enrollment->id}", $disk);
+                if ($stored !== null && $stored !== false) {
+                    $value = $stored;
+                }
+            }
+
+            $answers[] = [
+                'question_id' => $questionId,
+                'value' => $value,
+            ];
+        }
 
         $enrollmentStateService->submitScreening($enrollment, $answers);
 

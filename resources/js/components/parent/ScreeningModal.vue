@@ -18,6 +18,8 @@ const emit = defineEmits<{
 }>();
 
 const answerMap = reactive<Record<number, string>>({});
+const checkboxMap = reactive<Record<number, string[]>>({});
+const fileMap = reactive<Record<number, File | null>>({});
 
 watch(
     () => props.questions,
@@ -26,24 +28,42 @@ watch(
             if (!(q.id in answerMap)) {
                 answerMap[q.id] = '';
             }
+            if (q.field_type === 'checkbox' && !(q.id in checkboxMap)) {
+                checkboxMap[q.id] = [];
+            }
+            if (q.field_type === 'file' && !(q.id in fileMap)) {
+                fileMap[q.id] = null;
+            }
         }
     },
     { immediate: true },
 );
 
 const form = useForm<{
-    answers: Array<{ question_id: number; value: string }>;
+    answers: Array<{ question_id: number; value: string; file: File | null }>;
 }>({
     answers: [],
 });
 
+function onFileChange(questionId: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    fileMap[questionId] = input.files?.[0] ?? null;
+}
+
 function submit(): void {
     form.answers = props.questions.map((question) => ({
         question_id: question.id,
-        value: answerMap[question.id] ?? '',
+        value:
+            question.field_type === 'checkbox'
+                ? (checkboxMap[question.id] ?? []).join(', ')
+                : question.field_type === 'file'
+                  ? ''
+                  : (answerMap[question.id] ?? ''),
+        file: question.field_type === 'file' ? (fileMap[question.id] ?? null) : null,
     }));
 
     form.post(screeningStore.url(props.enrollmentId), {
+        forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
             emit('close');
@@ -150,6 +170,43 @@ function submit(): void {
                                 />
                                 <span>{{ option }}</span>
                             </label>
+                        </div>
+
+                        <div v-else-if="question.field_type === 'checkbox'" class="mt-3 space-y-2">
+                            <label
+                                v-for="option in question.options"
+                                :key="option"
+                                class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm transition"
+                                :class="
+                                    (checkboxMap[question.id] ?? []).includes(option)
+                                        ? 'border-[#0EA5A4] bg-[#E6F7F7]/60 font-medium text-[#1A3668]'
+                                        : 'border-[#DCE7F0] bg-[#F4F8FB] text-[#1A3668] hover:border-[#0EA5A4]/50'
+                                "
+                            >
+                                <input
+                                    v-model="checkboxMap[question.id]"
+                                    type="checkbox"
+                                    :value="option"
+                                    class="h-4 w-4 rounded accent-[#0EA5A4]"
+                                />
+                                <span>{{ option }}</span>
+                            </label>
+                        </div>
+
+                        <div v-else-if="question.field_type === 'file'" class="mt-2.5 space-y-2">
+                            <input
+                                type="file"
+                                accept="image/*,video/*"
+                                :required="question.is_required"
+                                class="w-full rounded-xl border border-[#DCE7F0] bg-[#F4F8FB] px-3 py-2 text-xs text-[#1A3668] file:mr-3 file:rounded-full file:border-0 file:bg-[#E6F7F7] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#0EA5A4] hover:file:bg-[#0EA5A4] hover:file:text-white"
+                                @change="onFileChange(question.id, $event)"
+                            />
+                            <p v-if="fileMap[question.id]" class="text-xs font-medium text-[#0EA5A4]">
+                                Selected: {{ fileMap[question.id]?.name }}
+                            </p>
+                            <p v-else class="text-[11px] text-[#64748B]">
+                                Accepted formats: JPG, PNG, GIF, WEBP, MP4, MOV, WEBM.
+                            </p>
                         </div>
 
                         <InputError

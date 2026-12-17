@@ -233,3 +233,53 @@ test('admin dashboard loads participants and materials for recorded seminars wit
             ->has('session_overview.participants.data', 1)
             ->has('session_overview.materials.data', 1));
 });
+
+test('pricing variant discounted price is validated, synced to base price, and charged at checkout', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create(['price' => 2000]);
+
+    // Discounted price must be strictly less than original price
+    $this->actingAs($admin)
+        ->post(route('admin.variants.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => 'Promo Tier',
+            'price' => 1500,
+            'discounted_price' => 1600,
+            'access_days' => 30,
+        ])
+        ->assertSessionHasErrors('discounted_price');
+
+    $this->actingAs($admin)
+        ->post(route('admin.variants.store'), [
+            'workshop_id' => $workshop->id,
+            'name' => 'Promo Tier',
+            'price' => 1500,
+            'discounted_price' => 1100,
+            'access_days' => 30,
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $variant = WorkshopVariant::query()->where('workshop_id', $workshop->id)->firstOrFail();
+
+    expect((float) $workshop->fresh()->price)->toBe(1100.0)
+        ->and($variant->effectivePrice())->toBe(1100.0);
+
+    $this->post(route('checkout.store'), [
+        'workshop_id' => $workshop->id,
+        'workshop_variant_id' => $variant->id,
+        'payment_method' => 'gcash',
+        'name' => 'Discount Buyer',
+        'email' => 'discount@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ])->assertRedirect();
+
+    $order = Order::query()->where('workshop_variant_id', $variant->id)->firstOrFail();
+
+    expect((float) $order->amount)->toBe(1100.0);
+});

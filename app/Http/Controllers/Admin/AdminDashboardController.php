@@ -3,25 +3,29 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OnboardingStage;
+use App\Enums\ScreeningFieldType;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
 use App\Models\FreeResource;
 use App\Models\LearningMaterial;
 use App\Models\Order;
+use App\Models\PaymentSetting;
 use App\Models\ScreeningQuestion;
+use App\Models\SocialLink;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
 use App\Models\WorkshopSession;
 use App\Models\WorkshopVariant;
+use App\Services\PaymentGatewayService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PaymentGatewayService $paymentGateway): Response
     {
         $totalRevenue = (float) Order::query()->paid()->sum('amount');
         $activeEnrollments = Enrollment::query()->count();
@@ -47,13 +51,23 @@ class AdminDashboardController extends Controller
 
         $formatEnrollment = function (Enrollment $enrollment) use ($questionsById): array {
             $answers = collect($enrollment->screeningResponse->answers ?? [])
-                ->map(function (array $answer) use ($questionsById): array {
-                    $question = $questionsById->get((int) $answer['question_id']);
+                ->map(function (array $answer) use ($enrollment, $questionsById): array {
+                    $questionId = (int) $answer['question_id'];
+                    $question = $questionsById->get($questionId);
+                    $value = (string) $answer['value'];
+                    $isFile = $question?->field_type === ScreeningFieldType::File && $value !== '';
+                    $extension = $isFile ? strtolower(pathinfo($value, PATHINFO_EXTENSION)) : '';
 
                     return [
-                        'question_id' => (int) $answer['question_id'],
-                        'question_text' => $question !== null ? $question->question_text : "Question #{$answer['question_id']}",
-                        'value' => (string) $answer['value'],
+                        'question_id' => $questionId,
+                        'question_text' => $question !== null ? $question->question_text : "Question #{$questionId}",
+                        'field_type' => $question?->field_type->value ?? 'text',
+                        'value' => $value,
+                        'file_url' => $isFile
+                            ? route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $questionId])
+                            : null,
+                        'is_video' => $isFile && in_array($extension, ['mp4', 'webm', 'mov', 'm4v', 'ogg', 'ogv'], true),
+                        'is_image' => $isFile && in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true),
                     ];
                 })
                 ->values()
@@ -62,6 +76,7 @@ class AdminDashboardController extends Controller
             return [
                 'id' => $enrollment->id,
                 'onboarding_stage' => $enrollment->onboarding_stage->value,
+                'is_recorded_seminar' => $enrollment->workshop->isRecordedSeminar(),
                 'user_name' => $enrollment->user->name,
                 'user_email' => $enrollment->user->email,
                 'user_phone' => $enrollment->user->phone,
@@ -220,6 +235,10 @@ class AdminDashboardController extends Controller
                 ->withQueryString()
                 ->through($formatMaterial);
         } else {
+            if ($selectedSession === null) {
+                $selectedSession = $selectedWorkshop?->sessions->first();
+            }
+
             $sessionParticipants = $selectedSession !== null
                 ? Enrollment::query()
                     ->with(['user', 'workshop', 'group', 'screeningResponse'])
@@ -281,6 +300,8 @@ class AdminDashboardController extends Controller
                     'phone' => $user->phone,
                     'role' => $user->role->value,
                     'is_super_admin' => $user->isSuperAdmin(),
+                    'email_verified' => $user->hasVerifiedEmail(),
+                    'email_verified_at' => $user->email_verified_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                     'admin_permissions' => $user->isAdmin() ? $user->resolvedAdminPermissions() : null,
                     'created_at' => $user->created_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                 ])
@@ -333,6 +354,23 @@ class AdminDashboardController extends Controller
                     'download_url' => $resource->file_path !== null
                         ? route('free-resources.file', $resource)
                         : null,
+
+                ])
+                ->values()
+                ->all()
+            : [];
+        $socialLinks = $currentUser->hasAdminPermission('social_links', 'read')
+            ? SocialLink::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (SocialLink $link): array => [
+                    'id' => $link->id,
+                    'platform' => $link->platform,
+                    'label' => $link->label,
+                    'url' => $link->url,
+                    'is_active' => $link->is_active,
+                    'sort_order' => $link->sort_order,
                 ])
                 ->values()
                 ->all()
@@ -371,12 +409,25 @@ class AdminDashboardController extends Controller
                 ])
             : ActivityLog::query()->whereRaw('1 = 0')->paginate(20, ['*'], 'logs_page');
 
+        $paymentSetting = PaymentSetting::current();
+
         return Inertia::render('Admin/Dashboard', [
             'is_super_admin' => $currentUser->isSuperAdmin(),
             'permissions' => $permissions,
             'database_tables' => $currentUser->isSuperAdmin()
                 ? DatabaseControlController::tableSummaries()
                 : [],
+            'payment_control' => [
+                'mode' => $paymentSetting->mode,
+                'paymongo_configured' => $paymentGateway->isConfigured(),
+                'qr_label' => $paymentSetting->qr_label,
+                'qr_account_name' => $paymentSetting->qr_account_name,
+                'qr_account_number' => $paymentSetting->qr_account_number,
+                'qr_instructions' => $paymentSetting->qr_instructions,
+                'qr_image_url' => $paymentSetting->qr_image_path !== null
+                    ? route('checkout.qr-image', ['v' => $paymentSetting->updated_at?->timestamp ?? 1])
+                    : null,
+            ],
             'kpis' => [
                 'total_revenue' => $totalRevenue,
                 'active_enrollments' => $activeEnrollments,
@@ -392,6 +443,7 @@ class AdminDashboardController extends Controller
             'pending_reviews_preview' => $pendingReviewsPreview,
             'materials' => $materials,
             'free_resources' => $freeResources,
+            'social_links' => $socialLinks,
             'orders' => $orders,
             'parent_accounts' => $parentAccounts,
             'users' => $users,
@@ -437,6 +489,7 @@ class AdminDashboardController extends Controller
                     'name' => $variant->name,
                     'description' => $variant->description,
                     'price' => (float) $variant->price,
+                    'discounted_price' => $variant->discounted_price !== null ? (float) $variant->discounted_price : null,
                     'access_days' => $variant->access_days,
                     'is_active' => $variant->is_active,
                     'sort_order' => $variant->sort_order,

@@ -25,6 +25,7 @@ class StoreWorkshopVariantRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999.99'],
+            'discounted_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
             'access_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'is_active' => ['boolean'],
             'sort_order' => ['integer', 'min:0', 'max:1000'],

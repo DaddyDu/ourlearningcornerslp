@@ -23,7 +23,7 @@ class UpdateScreeningQuestionRequest extends FormRequest
     {
         $requiresOptions = in_array(
             $this->input('field_type'),
-            [ScreeningFieldType::Select->value, ScreeningFieldType::Radio->value],
+            [ScreeningFieldType::Select->value, ScreeningFieldType::Radio->value, ScreeningFieldType::Checkbox->value],
             true,
         );
 

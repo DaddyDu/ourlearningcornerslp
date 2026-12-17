@@ -7,7 +7,9 @@ use App\Models\ActivityLog;
 use App\Models\Enrollment;
 use App\Models\LearningMaterial;
 use App\Models\Order;
+use App\Models\PaymentSetting;
 use App\Models\ScreeningQuestion;
+use App\Models\SocialLink;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopGroup;
@@ -556,4 +558,355 @@ test('scheduling and updating a workshop session treats naive datetime-local inp
 
     expect($session->starts_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T10:30')
         ->and($session->ends_at->timezone('Asia/Manila')->format('Y-m-d\TH:i'))->toBe('2026-08-22T12:00');
+});
+
+test('admin can create checkbox screening questions and parents can select multiple options', function () {
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Which communication supports are you interested in?',
+            'field_type' => 'checkbox',
+            'options' => ['Play routines', 'Mealtime cues', 'Visual schedules'],
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $question = ScreeningQuestion::query()->where('workshop_id', $workshop->id)->firstOrFail();
+
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->post(route('enrollments.screening.store', $enrollment), [
+            'answers' => [
+                ['question_id' => $question->id, 'value' => 'Play routines, Visual schedules'],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect($enrollment->fresh()->onboarding_stage)->toBe(OnboardingStage::UnderReview)
+        ->and($enrollment->fresh()->screeningResponse?->answers[0]['value'])->toBe('Play routines, Visual schedules');
+});
+
+test('admin can create video or image upload screening questions and view submitted files', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Upload a short play video of your child',
+            'field_type' => 'file',
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $question = ScreeningQuestion::query()->where('workshop_id', $workshop->id)->firstOrFail();
+
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->post(route('enrollments.screening.store', $enrollment), [
+            'answers' => [
+                [
+                    'question_id' => $question->id,
+                    'value' => '',
+                    'file' => UploadedFile::fake()->create('play-clip.mp4', 512, 'video/mp4'),
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $storedPath = $enrollment->fresh()->screeningResponse?->answers[0]['value'];
+
+    expect($storedPath)->toStartWith("screening-responses/{$enrollment->id}/");
+    Storage::disk('local')->assertExists($storedPath);
+
+    $this->actingAs($admin)
+        ->get(route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $question->id]))
+        ->assertOk();
+});
+
+test('admin can manage social media links and welcome page displays active links', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.social-links.store'), [
+            'platform' => 'Facebook',
+            'label' => 'Our Learning Corner Page',
+            'url' => 'https://facebook.com/ourlearningcornerslp',
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post(route('admin.social-links.store'), [
+            'platform' => 'Instagram',
+            'label' => '@ourlearningcorner',
+            'url' => 'https://instagram.com/ourlearningcorner',
+            'is_active' => false,
+            'sort_order' => 2,
+        ])
+        ->assertRedirect();
+
+    $facebook = SocialLink::query()->where('platform', 'Facebook')->firstOrFail();
+    $instagram = SocialLink::query()->where('platform', 'Instagram')->firstOrFail();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Welcome')
+            ->has('socialLinks', 1)
+            ->where('socialLinks.0.platform', 'Facebook')
+            ->where('socialLinks.0.label', 'Our Learning Corner Page')
+            ->where('socialLinks.0.url', 'https://facebook.com/ourlearningcornerslp')
+        );
+
+    $this->actingAs($admin)
+        ->put(route('admin.social-links.update', $facebook), [
+            'platform' => 'Facebook',
+            'label' => 'Updated FB Page',
+            'url' => 'https://facebook.com/updated-olc',
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    expect($facebook->fresh()->label)->toBe('Updated FB Page');
+
+    $this->actingAs($admin)
+        ->delete(route('admin.social-links.destroy', $instagram))
+        ->assertRedirect();
+
+    expect(SocialLink::query()->find($instagram->id))->toBeNull();
+});
+
+test('admin can switch payment control between manual qr validation and gateway mode', function () {
+    Storage::fake('local');
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create(['price' => 2500]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.payment-control.update'), [
+            'mode' => PaymentSetting::MODE_QR_MANUAL,
+            'qr_label' => 'GCash / BPI QR Ph',
+            'qr_account_name' => 'Our Learning Corner',
+            'qr_account_number' => '0917 555 0101',
+            'qr_instructions' => 'Scan QR and wait for admin validation.',
+            'qr_image' => UploadedFile::fake()->image('payment-qr.png', 300, 300),
+        ])
+        ->assertRedirect();
+
+    $setting = PaymentSetting::current();
+    expect($setting->mode)->toBe(PaymentSetting::MODE_QR_MANUAL)
+        ->and($setting->qr_label)->toBe('GCash / BPI QR Ph')
+        ->and($setting->qr_image_path)->not->toBeNull();
+
+    Storage::disk('local')->assertExists($setting->qr_image_path);
+
+    $this->get(route('checkout.qr-image'))->assertOk();
+
+    $this->get(route('checkout.show', $workshop))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Checkout')
+            ->where('paymentMode', PaymentSetting::MODE_QR_MANUAL)
+            ->has('paymentMethods', 1)
+            ->where('paymentMethods.0.label', 'GCash / BPI QR Ph')
+            ->where('paymentMethods.0.description', 'Scan QR and wait for admin validation.')
+        );
+
+    $this->actingAs($parent)
+        ->from(route('home'))
+        ->post(route('checkout.store'), [
+            'workshop_id' => $workshop->id,
+            'payment_method' => 'bank_transfer',
+            'terms_accepted' => true,
+            'popup' => true,
+        ])
+        ->assertRedirect(route('home'))
+        ->assertSessionHas('orderPopup', fn (array $popup): bool => ($popup['paymentMode'] ?? null) === PaymentSetting::MODE_QR_MANUAL
+            && ($popup['qrPayment']['label'] ?? null) === 'GCash / BPI QR Ph'
+            && ($popup['order']['status'] ?? null) === 'pending');
+
+    $order = Order::query()->where('user_id', $parent->id)->latest('id')->firstOrFail();
+
+    $this->actingAs($parent)
+        ->get(route('checkout.order', $order))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('CheckoutOrder')
+            ->where('paymentMode', PaymentSetting::MODE_QR_MANUAL)
+            ->where('qrPayment.label', 'GCash / BPI QR Ph')
+            ->where('qrPayment.account_name', 'Our Learning Corner')
+        );
+
+    // Parents cannot self-confirm while in manual QR mode
+    $this->actingAs($parent)
+        ->post(route('checkout.verify', $order))
+        ->assertSessionHasErrors('payment');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Pending);
+
+    // Admin validates payment
+    $this->actingAs($admin)
+        ->post(route('admin.orders.verify', $order))
+        ->assertRedirect();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Paid)
+        ->and($order->fresh()->enrollment)->not->toBeNull();
+
+    Notification::assertSentTo($parent, PaymentConfirmedNotification::class);
+
+    // Switch back to third-party gateway mode
+    $this->actingAs($admin)
+        ->post(route('admin.payment-control.update'), [
+            'mode' => PaymentSetting::MODE_GATEWAY,
+        ])
+        ->assertRedirect();
+
+    expect(PaymentSetting::current()->mode)->toBe(PaymentSetting::MODE_GATEWAY);
+});
+
+test('super admin can directly verify an unverified user email while co-admin cannot', function () {
+    $superAdmin = User::factory()->admin()->create([
+        'admin_permissions' => null,
+    ]);
+
+    $coAdmin = User::factory()->admin()->create([
+        'admin_permissions' => [
+            'users' => ['read' => true, 'write' => true, 'update' => true, 'delete' => false],
+        ],
+    ]);
+
+    $unverifiedUser = User::factory()->unverified()->create([
+        'name' => 'Pending CoAdmin',
+        'email' => 'pending-coadmin@example.com',
+    ]);
+
+    expect($unverifiedUser->hasVerifiedEmail())->toBeFalse();
+
+    $this->actingAs($coAdmin)
+        ->post(route('admin.users.verify-email', $unverifiedUser))
+        ->assertForbidden();
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.users.verify-email', $unverifiedUser))
+        ->assertRedirect();
+
+    expect($unverifiedUser->fresh()->hasVerifiedEmail())->toBeTrue();
+});
+
+test('materials, screening attachments, and payment qr upload and serve via s3 when configured', function () {
+    Storage::fake('s3');
+    config()->set('filesystems.materials_disk', 's3');
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    // 1. Learning material upload + signed temporary URL download
+    $this->actingAs($admin)
+        ->post(route('admin.materials.store'), [
+            'workshop_id' => $workshop->id,
+            'type' => LearningMaterialType::Handout->value,
+            'title' => 'S3 Handout',
+            'file' => UploadedFile::fake()->create('s3-handout.pdf', 120, 'application/pdf'),
+            'is_published' => true,
+        ])
+        ->assertRedirect();
+
+    $material = LearningMaterial::query()->where('title', 'S3 Handout')->firstOrFail();
+    Storage::disk('s3')->assertExists($material->file_path);
+
+    $this->actingAs($admin)
+        ->get(route('materials.download', ['material' => $material, 'inline' => 1]))
+        ->assertRedirect();
+
+    // 2. Payment QR upload + signed temporary URL view
+    $this->actingAs($admin)
+        ->post(route('admin.payment-control.update'), [
+            'mode' => PaymentSetting::MODE_QR_MANUAL,
+            'qr_label' => 'BPI QR',
+            'qr_image' => UploadedFile::fake()->image('bpi-qr.png', 200, 200),
+        ])
+        ->assertRedirect();
+
+    $qrPath = PaymentSetting::current()->qr_image_path;
+    Storage::disk('s3')->assertExists($qrPath);
+
+    $this->get(route('checkout.qr-image'))
+        ->assertRedirect();
+
+    // 3. Screening file upload + signed temporary URL view
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Upload clip',
+            'field_type' => 'file',
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $question = ScreeningQuestion::query()->where('workshop_id', $workshop->id)->firstOrFail();
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->post(route('enrollments.screening.store', $enrollment), [
+            'answers' => [
+                [
+                    'question_id' => $question->id,
+                    'value' => '',
+                    'file' => UploadedFile::fake()->create('clip.mp4', 256, 'video/mp4'),
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $screeningPath = $enrollment->fresh()->screeningResponse?->answers[0]['value'];
+    Storage::disk('s3')->assertExists($screeningPath);
+
+    $this->actingAs($admin)
+        ->get(route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $question->id]))
+        ->assertRedirect();
 });

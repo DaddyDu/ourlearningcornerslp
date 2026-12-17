@@ -11,6 +11,8 @@ use App\Notifications\GroupAssignedNotification;
 use App\Services\ActivityLogger;
 use App\Services\EnrollmentStateService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EnrollmentReviewController extends Controller
 {
@@ -46,5 +48,36 @@ class EnrollmentReviewController extends Controller
         );
 
         return back()->with('status', "{$assigned->user->name} assigned to {$group->name}.");
+    }
+
+    public function screeningFile(Enrollment $enrollment, int $questionId): BinaryFileResponse|RedirectResponse
+    {
+        $enrollment->loadMissing('screeningResponse');
+        $answers = $enrollment->screeningResponse->answers ?? [];
+
+        $match = collect($answers)->first(fn (array $item): bool => (int) ($item['question_id'] ?? 0) === $questionId);
+        $filePath = is_array($match) ? trim((string) ($match['value'] ?? '')) : '';
+
+        if ($filePath === '') {
+            abort(404);
+        }
+
+        $configuredDisk = (string) config('filesystems.materials_disk', 'local');
+        $disk = Storage::disk($configuredDisk)->exists($filePath)
+            ? $configuredDisk
+            : (Storage::disk('local')->exists($filePath) ? 'local' : null);
+
+        if ($disk === null) {
+            abort(404);
+        }
+
+        if ($disk === 'local') {
+            return response()->file(Storage::disk($disk)->path($filePath));
+        }
+
+        return redirect()->away(Storage::disk($disk)->temporaryUrl(
+            $filePath,
+            now()->addMinutes(15),
+        ));
     }
 }
