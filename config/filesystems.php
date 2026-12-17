@@ -15,7 +15,7 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
-    'materials_disk' => env('MATERIALS_DISK', 'local'),
+    'materials_disk' => env('MATERIALS_DISK', filled(env('AWS_BUCKET')) ? 's3' : 'local'),
 
     /*
     |--------------------------------------------------------------------------

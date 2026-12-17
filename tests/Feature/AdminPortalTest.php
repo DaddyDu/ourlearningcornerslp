@@ -826,3 +826,87 @@ test('super admin can directly verify an unverified user email while co-admin ca
 
     expect($unverifiedUser->fresh()->hasVerifiedEmail())->toBeTrue();
 });
+
+test('materials, screening attachments, and payment qr upload and serve via s3 when configured', function () {
+    Storage::fake('s3');
+    config()->set('filesystems.materials_disk', 's3');
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    // 1. Learning material upload + signed temporary URL download
+    $this->actingAs($admin)
+        ->post(route('admin.materials.store'), [
+            'workshop_id' => $workshop->id,
+            'type' => LearningMaterialType::Handout->value,
+            'title' => 'S3 Handout',
+            'file' => UploadedFile::fake()->create('s3-handout.pdf', 120, 'application/pdf'),
+            'is_published' => true,
+        ])
+        ->assertRedirect();
+
+    $material = LearningMaterial::query()->where('title', 'S3 Handout')->firstOrFail();
+    Storage::disk('s3')->assertExists($material->file_path);
+
+    $this->actingAs($admin)
+        ->get(route('materials.download', ['material' => $material, 'inline' => 1]))
+        ->assertRedirect();
+
+    // 2. Payment QR upload + signed temporary URL view
+    $this->actingAs($admin)
+        ->post(route('admin.payment-control.update'), [
+            'mode' => PaymentSetting::MODE_QR_MANUAL,
+            'qr_label' => 'BPI QR',
+            'qr_image' => UploadedFile::fake()->image('bpi-qr.png', 200, 200),
+        ])
+        ->assertRedirect();
+
+    $qrPath = PaymentSetting::current()->qr_image_path;
+    Storage::disk('s3')->assertExists($qrPath);
+
+    $this->get(route('checkout.qr-image'))
+        ->assertRedirect();
+
+    // 3. Screening file upload + signed temporary URL view
+    $this->actingAs($admin)
+        ->post(route('admin.screening-questions.store'), [
+            'workshop_id' => $workshop->id,
+            'question_text' => 'Upload clip',
+            'field_type' => 'file',
+            'is_required' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $question = ScreeningQuestion::query()->where('workshop_id', $workshop->id)->firstOrFail();
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->post(route('enrollments.screening.store', $enrollment), [
+            'answers' => [
+                [
+                    'question_id' => $question->id,
+                    'value' => '',
+                    'file' => UploadedFile::fake()->create('clip.mp4', 256, 'video/mp4'),
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $screeningPath = $enrollment->fresh()->screeningResponse?->answers[0]['value'];
+    Storage::disk('s3')->assertExists($screeningPath);
+
+    $this->actingAs($admin)
+        ->get(route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $question->id]))
+        ->assertRedirect();
+});

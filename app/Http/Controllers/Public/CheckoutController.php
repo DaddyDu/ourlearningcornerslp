@@ -243,16 +243,31 @@ class CheckoutController extends Controller
         ];
     }
 
-    public function qrImage(): StreamedResponse
+    public function qrImage(): StreamedResponse|RedirectResponse
     {
         $setting = PaymentSetting::current();
 
-        abort_if(
-            $setting->qr_image_path === null || ! Storage::disk('local')->exists($setting->qr_image_path),
-            404,
-        );
+        if ($setting->qr_image_path === null) {
+            abort(404);
+        }
 
-        return Storage::disk('local')->response($setting->qr_image_path);
+        $configuredDisk = (string) config('filesystems.materials_disk', 'local');
+        $disk = Storage::disk($configuredDisk)->exists($setting->qr_image_path)
+            ? $configuredDisk
+            : (Storage::disk('local')->exists($setting->qr_image_path) ? 'local' : null);
+
+        if ($disk === null) {
+            abort(404);
+        }
+
+        if ($disk === 'local') {
+            return Storage::disk($disk)->response($setting->qr_image_path);
+        }
+
+        return redirect()->away(Storage::disk($disk)->temporaryUrl(
+            $setting->qr_image_path,
+            now()->addMinutes(15),
+        ));
     }
 
     public function verify(

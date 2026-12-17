@@ -52,18 +52,25 @@ class OrderManagementController extends Controller
 
         $setting = PaymentSetting::current();
         $qrImagePath = $setting->qr_image_path;
+        $disk = (string) config('filesystems.materials_disk', 'local');
 
         if ($request->boolean('remove_qr_image') && $qrImagePath !== null) {
-            Storage::disk('local')->delete($qrImagePath);
+            Storage::disk($disk)->delete($qrImagePath);
+            if ($disk !== 'local') {
+                Storage::disk('local')->delete($qrImagePath);
+            }
             $qrImagePath = null;
         }
 
         if ($request->hasFile('qr_image')) {
             if ($qrImagePath !== null) {
-                Storage::disk('local')->delete($qrImagePath);
+                Storage::disk($disk)->delete($qrImagePath);
+                if ($disk !== 'local') {
+                    Storage::disk('local')->delete($qrImagePath);
+                }
             }
 
-            $qrImagePath = $request->file('qr_image')->store('payment-qr', 'local');
+            $qrImagePath = $request->file('qr_image')->store('payment-qr', $disk);
         }
 
         $setting->update([
