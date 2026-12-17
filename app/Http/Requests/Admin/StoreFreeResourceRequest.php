@@ -32,10 +32,13 @@ class StoreFreeResourceRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'file' => [
-                Rule::requiredIf(in_array($type, [FreeResource::TYPE_SEMINAR, FreeResource::TYPE_PRINTABLE], true)),
+                Rule::requiredIf(
+                    in_array($type, [FreeResource::TYPE_SEMINAR, FreeResource::TYPE_PRINTABLE], true)
+                    && ! $this->boolean('has_pending_file')
+                ),
                 'nullable',
                 'file',
-                'max:524288',
+                'max:1572864',
             ],
             'external_url' => [
                 Rule::requiredIf($type === FreeResource::TYPE_PROFESSIONAL),
@@ -46,6 +49,7 @@ class StoreFreeResourceRequest extends FormRequest
             'button_label' => ['nullable', 'string', 'max:100'],
             'is_published' => ['boolean'],
             'sort_order' => ['integer', 'min:0', 'max:1000'],
+            'has_pending_file' => ['nullable', 'boolean'],
         ];
     }
 }

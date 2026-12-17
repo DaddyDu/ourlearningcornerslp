@@ -5,6 +5,7 @@ use App\Enums\OnboardingStage;
 use App\Enums\OrderStatus;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
+use App\Models\FreeResource;
 use App\Models\LearningMaterial;
 use App\Models\Order;
 use App\Models\PaymentSetting;
@@ -909,4 +910,158 @@ test('materials, screening attachments, and payment qr upload and serve via s3 w
     $this->actingAs($admin)
         ->get(route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $question->id]))
         ->assertRedirect();
+});
+
+test('admin can save material metadata immediately and upload large file in chunks to s3', function () {
+    Storage::fake('s3');
+    config()->set('filesystems.materials_disk', 's3');
+
+    $admin = User::factory()->admin()->create();
+    $workshop = Workshop::factory()->create();
+
+    $createResponse = $this->actingAs($admin)
+        ->postJson(route('admin.materials.store'), [
+            'workshop_id' => $workshop->id,
+            'type' => LearningMaterialType::Recording->value,
+            'title' => 'Large Recorded Seminar',
+            'description' => '1GB video replay',
+            'is_published' => true,
+            'has_pending_file' => true,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('upload_status', 'uploading');
+
+    $materialId = $createResponse->json('id');
+    $material = LearningMaterial::query()->findOrFail($materialId);
+    expect($material->upload_status)->toBe('uploading');
+
+    $uploadId = 'test_upload_123';
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.materials.upload-chunk', $material), [
+            'upload_id' => $uploadId,
+            'chunk_index' => 0,
+            'total_chunks' => 2,
+            'original_name' => 'seminar-replay.mp4',
+            'chunk' => UploadedFile::fake()->create('part0', 100),
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'uploading');
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.materials.upload-chunk', $material), [
+            'upload_id' => $uploadId,
+            'chunk_index' => 1,
+            'total_chunks' => 2,
+            'original_name' => 'seminar-replay.mp4',
+            'chunk' => UploadedFile::fake()->create('part1', 100),
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'processing');
+
+    $material->refresh();
+    expect($material->upload_status)->toBe('ready')
+        ->and($material->file_path)->toStartWith('materials/')
+        ->and($material->file_path)->toEndWith('.mp4');
+
+    Storage::disk('s3')->assertExists($material->file_path);
+
+    $this->actingAs($admin)
+        ->getJson(route('admin.materials.upload-status', $material))
+        ->assertOk()
+        ->assertJsonPath('upload_status', 'ready');
+});
+
+test('admin can upload free resource video in chunks to s3 and parent can upload screening video in chunks', function () {
+    Storage::fake('s3');
+    config()->set('filesystems.materials_disk', 's3');
+
+    $admin = User::factory()->admin()->create();
+    $parent = User::factory()->create();
+    $workshop = Workshop::factory()->create();
+
+    // 1. Free Resource chunked upload
+    $createFree = $this->actingAs($admin)
+        ->postJson(route('admin.free-resources.store'), [
+            'type' => FreeResource::TYPE_SEMINAR,
+            'title' => 'Free Seminar Video',
+            'description' => 'Large free video',
+            'is_published' => true,
+            'sort_order' => 1,
+            'has_pending_file' => true,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('upload_status', 'uploading');
+
+    $freeResource = FreeResource::query()->findOrFail($createFree->json('id'));
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.free-resources.upload-chunk', $freeResource), [
+            'upload_id' => 'free_up_1',
+            'chunk_index' => 0,
+            'total_chunks' => 2,
+            'original_name' => 'free-seminar.mp4',
+            'chunk' => UploadedFile::fake()->create('p0', 100),
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'uploading');
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.free-resources.upload-chunk', $freeResource), [
+            'upload_id' => 'free_up_1',
+            'chunk_index' => 1,
+            'total_chunks' => 2,
+            'original_name' => 'free-seminar.mp4',
+            'chunk' => UploadedFile::fake()->create('p1', 100),
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'processing');
+
+    $freeResource->refresh();
+    expect($freeResource->upload_status)->toBe('ready')
+        ->and($freeResource->file_path)->toStartWith('free-resources/');
+    Storage::disk('s3')->assertExists($freeResource->file_path);
+
+    $this->actingAs($admin)
+        ->getJson(route('admin.free-resources.upload-status', $freeResource))
+        ->assertOk()
+        ->assertJsonPath('upload_status', 'ready');
+
+    // 2. Screening video chunked upload
+    $order = Order::factory()->paid()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'user_id' => $parent->id,
+        'workshop_id' => $workshop->id,
+        'order_id' => $order->id,
+        'onboarding_stage' => OnboardingStage::RegisteredPendingForm,
+    ]);
+
+    $this->actingAs($parent)
+        ->postJson(route('enrollments.screening.upload-chunk', $enrollment), [
+            'upload_id' => 'scr_up_1',
+            'chunk_index' => 0,
+            'total_chunks' => 2,
+            'original_name' => 'child-play.mp4',
+            'chunk' => UploadedFile::fake()->create('s0', 100),
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'uploading');
+
+    $finalScreening = $this->actingAs($parent)
+        ->postJson(route('enrollments.screening.upload-chunk', $enrollment), [
+            'upload_id' => 'scr_up_1',
+            'chunk_index' => 1,
+            'total_chunks' => 2,
+            'original_name' => 'child-play.mp4',
+            'chunk' => UploadedFile::fake()->create('s1', 100),
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'ready');
+
+    $screeningPath = $finalScreening->json('path');
+    expect($screeningPath)->toStartWith("screening-responses/{$enrollment->id}/");
+    Storage::disk('s3')->assertExists($screeningPath);
 });

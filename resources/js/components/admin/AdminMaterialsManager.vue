@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import { Bookmark, ExternalLink, FileText, MoreHorizontal, Pencil, PlayCircle, Plus, Search, Trash2 } from '@lucide/vue';
+import { router, useForm } from '@inertiajs/vue3';
+import { Bookmark, ExternalLink, FileText, Loader2, MoreHorizontal, Pencil, PlayCircle, Plus, Search, Trash2, UploadCloud } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.vue';
 import InputError from '@/components/InputError.vue';
 import VideoPlayerDialog from '@/components/VideoPlayerDialog.vue';
+import { useChunkedMaterialUpload } from '@/composables/useChunkedMaterialUpload';
 import {
     Dialog,
     DialogContent,
@@ -21,7 +22,13 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { destroy as destroyFreeResource, store as storeFreeResource, update as updateFreeResource } from '@/routes/admin/free-resources';
+import {
+    destroy as destroyFreeResource,
+    store as storeFreeResource,
+    update as updateFreeResource,
+    uploadChunk as freeUploadChunk,
+    uploadStatus as freeUploadStatus,
+} from '@/routes/admin/free-resources';
 import { destroy, store, update as updateMaterial } from '@/routes/admin/materials';
 import { download as downloadMaterial } from '@/routes/materials';
 import type {
@@ -115,7 +122,43 @@ function onFileChange(event: Event): void {
     form.file = input.files?.[0] ?? null;
 }
 
+const { activeUpload, isUploading: isChunkUploading, saveAndUpload } = useChunkedMaterialUpload();
+
 function submit(): void {
+    if (form.file) {
+        const selectedFile = form.file;
+        form.clearErrors();
+        void saveAndUpload({
+            endpoint: store.url(),
+            method: 'POST',
+            title: form.title || selectedFile.name,
+            metadata: {
+                workshop_id: form.workshop_id,
+                workshop_group_id: form.workshop_group_id === '' ? null : form.workshop_group_id,
+                type: form.type,
+                title: form.title,
+                description: form.description,
+                external_url: form.external_url,
+                is_published: form.is_published,
+            },
+            file: selectedFile,
+            onValidationErrors: (errors) => {
+                for (const [key, msg] of Object.entries(errors)) {
+                    form.setError(key as keyof typeof form.errors, msg);
+                }
+            },
+            onMetadataSaved: () => {
+                form.reset('title', 'description', 'file', 'external_url');
+                if (fileInputRef.value) {
+                    fileInputRef.value.value = '';
+                }
+                createModalOpen.value = false;
+                router.reload({ only: ['materials', 'session_overview'] });
+            },
+        });
+        return;
+    }
+
     form.post(store.url(), {
         forceFormData: true,
         preserveScroll: true,
@@ -206,12 +249,43 @@ function submitEdit(): void {
         return;
     }
 
+    const materialId = editingMaterial.value.id;
+
+    if (editForm.file) {
+        const selectedFile = editForm.file;
+        editForm.clearErrors();
+        void saveAndUpload({
+            endpoint: updateMaterial.url(materialId),
+            method: 'PUT',
+            title: editForm.title || selectedFile.name,
+            metadata: {
+                workshop_group_id: editForm.workshop_group_id === '' ? null : editForm.workshop_group_id,
+                type: editForm.type,
+                title: editForm.title,
+                description: editForm.description,
+                external_url: editForm.external_url,
+                is_published: editForm.is_published,
+            },
+            file: selectedFile,
+            onValidationErrors: (errors) => {
+                for (const [key, msg] of Object.entries(errors)) {
+                    editForm.setError(key as keyof typeof editForm.errors, msg);
+                }
+            },
+            onMetadataSaved: () => {
+                editingMaterial.value = null;
+                router.reload({ only: ['materials', 'session_overview'] });
+            },
+        });
+        return;
+    }
+
     editForm
         .transform((data) => ({
             ...data,
             _method: 'put',
         }))
-        .post(updateMaterial.url(editingMaterial.value.id), {
+        .post(updateMaterial.url(materialId), {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
@@ -282,6 +356,43 @@ function onFreeFileChange(event: Event): void {
 }
 
 function submitCreateFreeResource(): void {
+    if (freeForm.file) {
+        const selectedFile = freeForm.file;
+        freeForm.clearErrors();
+        void saveAndUpload({
+            endpoint: storeFreeResource.url(),
+            method: 'POST',
+            title: freeForm.title || selectedFile.name,
+            metadata: {
+                type: freeForm.type,
+                title: freeForm.title,
+                description: freeForm.description,
+                external_url: freeForm.external_url,
+                button_label: freeForm.button_label,
+                is_published: freeForm.is_published,
+                sort_order: freeForm.sort_order,
+            },
+            file: selectedFile,
+            chunkUrl: (id) => freeUploadChunk.url(id),
+            statusUrl: (id) => freeUploadStatus.url(id),
+            reloadOnly: ['free_resources'],
+            onValidationErrors: (errors) => {
+                for (const [key, msg] of Object.entries(errors)) {
+                    freeForm.setError(key as keyof typeof freeForm.errors, msg);
+                }
+            },
+            onMetadataSaved: () => {
+                freeForm.reset('title', 'description', 'file', 'external_url', 'button_label');
+                if (freeFileInputRef.value) {
+                    freeFileInputRef.value.value = '';
+                }
+                createFreeOpen.value = false;
+                router.reload({ only: ['free_resources'] });
+            },
+        });
+        return;
+    }
+
     freeForm.post(storeFreeResource.url(), {
         forceFormData: true,
         preserveScroll: true,
@@ -340,12 +451,47 @@ function submitEditFreeResource(): void {
         return;
     }
 
+    const freeId = editingFreeResource.value.id;
+
+    if (editFreeForm.file) {
+        const selectedFile = editFreeForm.file;
+        editFreeForm.clearErrors();
+        void saveAndUpload({
+            endpoint: updateFreeResource.url(freeId),
+            method: 'PUT',
+            title: editFreeForm.title || selectedFile.name,
+            metadata: {
+                type: editFreeForm.type,
+                title: editFreeForm.title,
+                description: editFreeForm.description,
+                external_url: editFreeForm.external_url,
+                button_label: editFreeForm.button_label,
+                is_published: editFreeForm.is_published,
+                sort_order: editFreeForm.sort_order,
+            },
+            file: selectedFile,
+            chunkUrl: (id) => freeUploadChunk.url(id),
+            statusUrl: (id) => freeUploadStatus.url(id),
+            reloadOnly: ['free_resources'],
+            onValidationErrors: (errors) => {
+                for (const [key, msg] of Object.entries(errors)) {
+                    editFreeForm.setError(key as keyof typeof editFreeForm.errors, msg);
+                }
+            },
+            onMetadataSaved: () => {
+                editingFreeResource.value = null;
+                router.reload({ only: ['free_resources'] });
+            },
+        });
+        return;
+    }
+
     editFreeForm
         .transform((data) => ({
             ...data,
             _method: 'put',
         }))
-        .post(updateFreeResource.url(editingFreeResource.value.id), {
+        .post(updateFreeResource.url(freeId), {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
@@ -415,6 +561,39 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                 </div>
             </div>
 
+            <!-- Background Upload Progress Banner -->
+            <div
+                v-if="activeUpload"
+                class="border-b border-[#BCE8E8] bg-[#E6F7F7]/70 px-6 py-4"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0EA5A4] shadow-2xs">
+                            <Loader2 v-if="activeUpload.phase !== 'done' && activeUpload.phase !== 'error'" class="h-4 w-4 animate-spin" />
+                            <UploadCloud v-else class="h-4 w-4" />
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold text-[#1A3668]">
+                                {{ activeUpload.title }}
+                            </p>
+                            <p class="text-xs" :class="activeUpload.phase === 'error' ? 'text-rose-600' : 'text-[#0EA5A4]'">
+                                {{ activeUpload.message }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-[#1A3668]">
+                        {{ activeUpload.progress }}%
+                    </span>
+                </div>
+                <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white">
+                    <div
+                        class="h-full rounded-full transition-all duration-300"
+                        :class="activeUpload.phase === 'error' ? 'bg-rose-500' : 'bg-[#0EA5A4]'"
+                        :style="{ width: `${activeUpload.progress}%` }"
+                    />
+                </div>
+            </div>
+
             <div v-if="materials.data.length > 0" class="divide-y divide-[#E2ECF4]">
                 <div
                     v-for="item in materials.data"
@@ -422,7 +601,22 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                     class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm transition hover:bg-[#F4F8FB]/60"
                 >
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold text-[#1A3668]">{{ item.title }}</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="truncate font-semibold text-[#1A3668]">{{ item.title }}</p>
+                            <span
+                                v-if="item.upload_status === 'uploading' || item.upload_status === 'processing'"
+                                class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800"
+                            >
+                                <Loader2 class="h-3 w-3 animate-spin" />
+                                {{ item.upload_status === 'uploading' ? 'Uploading...' : 'Saving to storage...' }}
+                            </span>
+                            <span
+                                v-else-if="item.upload_status === 'failed'"
+                                class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700"
+                            >
+                                Upload Failed
+                            </span>
+                        </div>
                         <p class="mt-0.5 text-xs text-[#475569]">
                             {{ item.workshop_title }} · {{ item.group_name }} · {{ item.type }} ·
                             <span :class="item.is_published ? 'text-[#0EA5A4] font-semibold' : 'text-amber-700'">
@@ -621,10 +815,10 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                         </button>
                         <button
                             type="submit"
-                            :disabled="form.processing"
+                            :disabled="form.processing || isChunkUploading"
                             class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
-                            {{ form.processing ? 'Saving...' : 'Save Material' }}
+                            {{ form.processing || isChunkUploading ? 'Saving...' : 'Save Material' }}
                         </button>
                     </DialogFooter>
                 </form>
@@ -741,10 +935,10 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                         </button>
                         <button
                             type="submit"
-                            :disabled="editForm.processing"
+                            :disabled="editForm.processing || isChunkUploading"
                             class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
-                            {{ editForm.processing ? 'Saving...' : 'Save Changes' }}
+                            {{ editForm.processing || isChunkUploading ? 'Saving...' : 'Save Changes' }}
                         </button>
                     </DialogFooter>
                 </form>
@@ -810,7 +1004,22 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                     class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm transition hover:bg-[#F4F8FB]/60"
                 >
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold text-[#1A3668]">{{ item.title }}</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="truncate font-semibold text-[#1A3668]">{{ item.title }}</p>
+                            <span
+                                v-if="item.upload_status === 'uploading' || item.upload_status === 'processing'"
+                                class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800"
+                            >
+                                <Loader2 class="h-3 w-3 animate-spin" />
+                                {{ item.upload_status === 'uploading' ? 'Uploading...' : 'Saving to storage...' }}
+                            </span>
+                            <span
+                                v-else-if="item.upload_status === 'failed'"
+                                class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700"
+                            >
+                                Upload Failed
+                            </span>
+                        </div>
                         <p class="mt-0.5 text-xs text-[#475569]">
                             {{ freeTypeLabel(item.type) }} ·
                             <span :class="item.is_published ? 'font-semibold text-[#0EA5A4]' : 'text-amber-700'">
@@ -991,10 +1200,10 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                         </button>
                         <button
                             type="submit"
-                            :disabled="freeForm.processing"
+                            :disabled="freeForm.processing || isChunkUploading"
                             class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
-                            {{ freeForm.processing ? 'Saving...' : 'Save Free Resource' }}
+                            {{ freeForm.processing || isChunkUploading ? 'Saving...' : 'Save Free Resource' }}
                         </button>
                     </DialogFooter>
                 </form>
@@ -1112,10 +1321,10 @@ const playingFreeResource = ref<AdminFreeResourceItem | null>(null);
                         </button>
                         <button
                             type="submit"
-                            :disabled="editFreeForm.processing"
+                            :disabled="editFreeForm.processing || isChunkUploading"
                             class="rounded-full bg-[#E93578] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D42667] disabled:opacity-60"
                         >
-                            {{ editFreeForm.processing ? 'Saving...' : 'Save Changes' }}
+                            {{ editFreeForm.processing || isChunkUploading ? 'Saving...' : 'Save Changes' }}
                         </button>
                     </DialogFooter>
                 </form>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import {
     CalendarPlus,
     Copy,
@@ -7,6 +7,7 @@ import {
     FileText,
     FolderOpen,
     FolderPlus,
+    Loader2,
     MoreHorizontal,
     Pencil,
     PlayCircle,
@@ -14,6 +15,7 @@ import {
     Search,
     Tag,
     Trash2,
+    UploadCloud,
     Users,
     Video,
 } from '@lucide/vue';
@@ -22,6 +24,7 @@ import AdminPagination from '@/components/admin/AdminPagination.vue';
 import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.vue';
 import InputError from '@/components/InputError.vue';
 import VideoPlayerDialog from '@/components/VideoPlayerDialog.vue';
+import { useChunkedMaterialUpload } from '@/composables/useChunkedMaterialUpload';
 import {
     Dialog,
     DialogContent,
@@ -585,7 +588,43 @@ function onCreateMaterialFileChange(event: Event): void {
     materialForm.file = input.files?.[0] ?? null;
 }
 
+const { activeUpload, saveAndUpload } = useChunkedMaterialUpload();
+
 function submitCreateMaterial(): void {
+    if (materialForm.file) {
+        const selectedFile = materialForm.file;
+        materialForm.clearErrors();
+        void saveAndUpload({
+            endpoint: storeMaterial.url(),
+            method: 'POST',
+            title: materialForm.title || selectedFile.name,
+            metadata: {
+                workshop_id: materialForm.workshop_id,
+                workshop_group_id: materialForm.workshop_group_id === '' ? null : materialForm.workshop_group_id,
+                type: materialForm.type,
+                title: materialForm.title,
+                description: materialForm.description,
+                external_url: materialForm.external_url,
+                is_published: materialForm.is_published,
+            },
+            file: selectedFile,
+            onValidationErrors: (errors) => {
+                for (const [key, msg] of Object.entries(errors)) {
+                    materialForm.setError(key as keyof typeof materialForm.errors, msg);
+                }
+            },
+            onMetadataSaved: () => {
+                materialForm.reset('title', 'description', 'file', 'external_url');
+                if (createMaterialFileRef.value) {
+                    createMaterialFileRef.value.value = '';
+                }
+                createMaterialOpen.value = false;
+                router.reload({ only: ['materials', 'session_overview'] });
+            },
+        });
+        return;
+    }
+
     materialForm.post(storeMaterial.url(), {
         forceFormData: true,
         preserveScroll: true,
@@ -645,12 +684,43 @@ function submitEditMaterial(): void {
         return;
     }
 
+    const materialId = editingMaterial.value.id;
+
+    if (editMaterialForm.file) {
+        const selectedFile = editMaterialForm.file;
+        editMaterialForm.clearErrors();
+        void saveAndUpload({
+            endpoint: updateMaterial.url(materialId),
+            method: 'PUT',
+            title: editMaterialForm.title || selectedFile.name,
+            metadata: {
+                workshop_group_id: editMaterialForm.workshop_group_id === '' ? null : editMaterialForm.workshop_group_id,
+                type: editMaterialForm.type,
+                title: editMaterialForm.title,
+                description: editMaterialForm.description,
+                external_url: editMaterialForm.external_url,
+                is_published: editMaterialForm.is_published,
+            },
+            file: selectedFile,
+            onValidationErrors: (errors) => {
+                for (const [key, msg] of Object.entries(errors)) {
+                    editMaterialForm.setError(key as keyof typeof editMaterialForm.errors, msg);
+                }
+            },
+            onMetadataSaved: () => {
+                editingMaterial.value = null;
+                router.reload({ only: ['materials', 'session_overview'] });
+            },
+        });
+        return;
+    }
+
     editMaterialForm
         .transform((data) => ({
             ...data,
             _method: 'put',
         }))
-        .post(updateMaterial.url(editingMaterial.value.id), {
+        .post(updateMaterial.url(materialId), {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
@@ -1115,6 +1185,30 @@ function confirmDeleteMaterial(): void {
 
             <!-- Connected Materials & Recordings List -->
             <div v-else class="mt-4">
+                <div
+                    v-if="activeUpload"
+                    class="mb-4 rounded-2xl border border-[#BCE8E8] bg-[#E6F7F7]/70 p-4"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <Loader2 v-if="activeUpload.phase !== 'done' && activeUpload.phase !== 'error'" class="h-4 w-4 animate-spin text-[#0EA5A4]" />
+                            <UploadCloud v-else class="h-4 w-4 text-[#0EA5A4]" />
+                            <span class="font-bold text-[#1A3668]">{{ activeUpload.title }}</span>
+                            <span :class="activeUpload.phase === 'error' ? 'text-rose-600' : 'text-[#0EA5A4]'">
+                                — {{ activeUpload.message }}
+                            </span>
+                        </div>
+                        <span class="font-bold text-[#1A3668]">{{ activeUpload.progress }}%</span>
+                    </div>
+                    <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white">
+                        <div
+                            class="h-full rounded-full transition-all duration-300"
+                            :class="activeUpload.phase === 'error' ? 'bg-rose-500' : 'bg-[#0EA5A4]'"
+                            :style="{ width: `${activeUpload.progress}%` }"
+                        />
+                    </div>
+                </div>
+
                 <div v-if="sessionOverview.materials.data.length > 0" class="divide-y divide-[#E2ECF4]">
                     <div
                         v-for="material in sessionOverview.materials.data"

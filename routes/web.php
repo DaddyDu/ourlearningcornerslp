@@ -38,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/dashboard', [ParentDashboardController::class, 'index'])->name('dashboard');
     Route::post('/enrollments/{enrollment}/screening', [ScreeningSubmissionController::class, 'store'])->name('enrollments.screening.store');
+    Route::post('/enrollments/{enrollment}/screening/upload-chunk', [ScreeningSubmissionController::class, 'uploadChunk'])->name('enrollments.screening.upload-chunk');
     Route::get('/sessions/{session}/join', SessionJoinController::class)->name('sessions.join');
     Route::get('/materials/{material}/download', MaterialDownloadController::class)->name('materials.download');
     Route::post('/resources/{material}/toggle-save', [SavedResourceController::class, 'toggle'])->name('resources.toggle-save');
@@ -98,6 +99,12 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/materials/{material}', [AdminLearningMaterialController::class, 'destroy'])
             ->middleware('admin.permission:materials,delete')
             ->name('materials.destroy');
+        Route::post('/materials/{material}/upload-chunk', [AdminLearningMaterialController::class, 'uploadChunk'])
+            ->middleware('admin.permission:materials,update')
+            ->name('materials.upload-chunk');
+        Route::get('/materials/{material}/upload-status', [AdminLearningMaterialController::class, 'uploadStatus'])
+            ->middleware('admin.permission:materials,read')
+            ->name('materials.upload-status');
 
         Route::post('/free-resources', [AdminFreeResourceController::class, 'store'])
             ->middleware('admin.permission:materials,write')
@@ -108,6 +115,12 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/free-resources/{freeResource}', [AdminFreeResourceController::class, 'destroy'])
             ->middleware('admin.permission:materials,delete')
             ->name('free-resources.destroy');
+        Route::post('/free-resources/{freeResource}/upload-chunk', [AdminFreeResourceController::class, 'uploadChunk'])
+            ->middleware('admin.permission:materials,update')
+            ->name('free-resources.upload-chunk');
+        Route::get('/free-resources/{freeResource}/upload-status', [AdminFreeResourceController::class, 'uploadStatus'])
+            ->middleware('admin.permission:materials,read')
+            ->name('free-resources.upload-status');
 
         Route::post('/orders/{order}/verify', [OrderManagementController::class, 'verify'])
             ->middleware('admin.permission:orders,update')

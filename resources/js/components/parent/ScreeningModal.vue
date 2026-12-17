@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { X } from '@lucide/vue';
-import { reactive, watch } from 'vue';
+import { Loader2, X } from '@lucide/vue';
+import { reactive, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
-import { store as screeningStore } from '@/routes/enrollments/screening';
+import { buildAuthHeaders, CHUNK_SIZE } from '@/composables/useChunkedMaterialUpload';
+import { store as screeningStore, uploadChunk as screeningUploadChunk } from '@/routes/enrollments/screening';
 import type { ScreeningQuestionItem } from '@/types/parent';
 
 const props = defineProps<{
@@ -45,25 +46,95 @@ const form = useForm<{
     answers: [],
 });
 
+const uploadProgressText = ref<string | null>(null);
+const uploadErrorText = ref<string | null>(null);
+const isChunkUploading = ref(false);
+
 function onFileChange(questionId: number, event: Event): void {
     const input = event.target as HTMLInputElement;
     fileMap[questionId] = input.files?.[0] ?? null;
+    uploadErrorText.value = null;
 }
 
-function submit(): void {
+async function uploadScreeningFileInChunks(file: File, label: string): Promise<string> {
+    const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+    const uploadId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+    for (let index = 0; index < totalChunks; index++) {
+        const start = index * CHUNK_SIZE;
+        const end = Math.min(file.size, start + CHUNK_SIZE);
+        const chunkBlob = file.slice(start, end);
+
+        const chunkForm = new FormData();
+        chunkForm.append('upload_id', uploadId);
+        chunkForm.append('chunk_index', String(index));
+        chunkForm.append('total_chunks', String(totalChunks));
+        chunkForm.append('original_name', file.name);
+        chunkForm.append('chunk', chunkBlob, `${file.name}.part${index}`);
+
+        const res = await fetch(screeningUploadChunk.url(props.enrollmentId), {
+            method: 'POST',
+            headers: buildAuthHeaders(),
+            credentials: 'same-origin',
+            body: chunkForm,
+        });
+
+        if (!res.ok) {
+            const err = (await res.json().catch(() => ({}))) as { message?: string };
+            throw new Error(err.message || `Failed uploading ${label}.`);
+        }
+
+        const pct = Math.round(((index + 1) / totalChunks) * 100);
+        uploadProgressText.value = `Uploading ${file.name} (${pct}%)...`;
+
+        if (index === totalChunks - 1) {
+            const data = (await res.json()) as { path: string };
+            return data.path;
+        }
+    }
+
+    throw new Error(`Failed uploading ${label}.`);
+}
+
+async function submit(): Promise<void> {
+    uploadErrorText.value = null;
+    uploadProgressText.value = null;
+
+    const uploadedPaths: Record<number, string> = {};
+    const fileQuestions = props.questions.filter((q) => q.field_type === 'file' && fileMap[q.id]);
+
+    if (fileQuestions.length > 0) {
+        isChunkUploading.value = true;
+        try {
+            for (const q of fileQuestions) {
+                const file = fileMap[q.id];
+                if (file) {
+                    uploadProgressText.value = `Uploading ${file.name} (0%)...`;
+                    uploadedPaths[q.id] = await uploadScreeningFileInChunks(file, q.question_text);
+                }
+            }
+        } catch (err) {
+            uploadErrorText.value = err instanceof Error ? err.message : 'File upload failed.';
+            uploadProgressText.value = null;
+            isChunkUploading.value = false;
+            return;
+        }
+        isChunkUploading.value = false;
+        uploadProgressText.value = null;
+    }
+
     form.answers = props.questions.map((question) => ({
         question_id: question.id,
         value:
             question.field_type === 'checkbox'
                 ? (checkboxMap[question.id] ?? []).join(', ')
                 : question.field_type === 'file'
-                  ? ''
+                  ? (uploadedPaths[question.id] ?? '')
                   : (answerMap[question.id] ?? ''),
-        file: question.field_type === 'file' ? (fileMap[question.id] ?? null) : null,
+        file: null,
     }));
 
     form.post(screeningStore.url(props.enrollmentId), {
-        forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
             emit('close');
@@ -215,20 +286,31 @@ function submit(): void {
                         />
                     </div>
 
+                    <div
+                        v-if="uploadProgressText"
+                        class="flex items-center gap-2 rounded-xl border border-[#BCE8E8] bg-[#E6F7F7] px-4 py-2.5 text-xs font-semibold text-[#0EA5A4]"
+                    >
+                        <Loader2 class="h-4 w-4 animate-spin shrink-0" />
+                        <span>{{ uploadProgressText }}</span>
+                    </div>
+
+                    <InputError :message="uploadErrorText ?? undefined" />
+
                     <div class="flex items-center justify-end gap-3 pt-2">
                         <button
                             type="button"
-                            class="rounded-full border border-[#DCE7F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                            :disabled="isChunkUploading || form.processing"
+                            class="rounded-full border border-[#DCE7F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4] disabled:opacity-50"
                             @click="emit('close')"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            :disabled="form.processing"
+                            :disabled="isChunkUploading || form.processing"
                             class="rounded-full bg-[#E93578] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D42667] disabled:opacity-60"
                         >
-                            {{ form.processing ? 'Submitting...' : 'Submit Screening Form' }}
+                            {{ isChunkUploading ? 'Uploading File...' : form.processing ? 'Submitting...' : 'Submit Screening Form' }}
                         </button>
                     </div>
                 </form>

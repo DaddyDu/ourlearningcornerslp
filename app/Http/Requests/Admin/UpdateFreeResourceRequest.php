@@ -31,7 +31,7 @@ class UpdateFreeResourceRequest extends FormRequest
             ])],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'file' => ['nullable', 'file', 'max:524288'],
+            'file' => ['nullable', 'file', 'max:1572864'],
             'external_url' => [
                 Rule::requiredIf($type === FreeResource::TYPE_PROFESSIONAL),
                 'nullable',
@@ -41,6 +41,7 @@ class UpdateFreeResourceRequest extends FormRequest
             'button_label' => ['nullable', 'string', 'max:100'],
             'is_published' => ['boolean'],
             'sort_order' => ['integer', 'min:0', 'max:1000'],
+            'has_pending_file' => ['nullable', 'boolean'],
         ];
     }
 }

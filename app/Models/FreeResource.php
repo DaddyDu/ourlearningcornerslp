@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $button_label
  * @property bool $is_published
  * @property int $sort_order
+ * @property string $upload_status
+ * @property string|null $upload_error
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -30,6 +32,8 @@ use Illuminate\Support\Carbon;
     'button_label',
     'is_published',
     'sort_order',
+    'upload_status',
+    'upload_error',
 ])]
 class FreeResource extends Model
 {
@@ -45,6 +49,7 @@ class FreeResource extends Model
     protected $attributes = [
         'is_published' => true,
         'sort_order' => 0,
+        'upload_status' => 'ready',
     ];
 
     /**
