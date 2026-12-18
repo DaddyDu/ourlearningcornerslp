@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('question');
             $table->text('answer');
+            $table->string('category')->default('About Our Learning Corner');
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->boolean('is_published')->default(true);
             $table->timestamps();

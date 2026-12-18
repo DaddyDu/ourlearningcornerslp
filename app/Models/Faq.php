@@ -14,12 +14,13 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $question
  * @property string $answer
+ * @property string $category
  * @property int $sort_order
  * @property bool $is_published
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['question', 'answer', 'sort_order', 'is_published'])]
+#[Fillable(['question', 'answer', 'category', 'sort_order', 'is_published'])]
 class Faq extends Model
 {
     /** @use HasFactory<FaqFactory> */
@@ -29,6 +30,7 @@ class Faq extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'category' => 'About Our Learning Corner',
         'sort_order' => 0,
         'is_published' => true,
     ];

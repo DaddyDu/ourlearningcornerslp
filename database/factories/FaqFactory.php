@@ -20,6 +20,14 @@ class FaqFactory extends Factory
         return [
             'question' => fake()->sentence().'?',
             'answer' => fake()->paragraph(),
+            'category' => fake()->randomElement([
+                'About Our Learning Corner',
+                'Seminars, Workshops & Learning Materials',
+                'Registration & Payment',
+                'Accessing Your Learning Materials',
+                'Live Online Workshop Information',
+                'Technical Support',
+            ]),
             'sort_order' => 1,
             'is_published' => true,
         ];

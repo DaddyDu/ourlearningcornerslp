@@ -101,7 +101,7 @@ class HomeController extends Controller
 
         $faqs = Faq::query()
             ->published()
-            ->get(['id', 'question', 'answer']);
+            ->get(['id', 'question', 'answer', 'category']);
 
         $testimonials = Testimonial::query()
             ->published()

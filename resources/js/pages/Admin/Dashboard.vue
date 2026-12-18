@@ -5,6 +5,7 @@ import {
     ArrowRight,
     Calendar,
     ClipboardCheck,
+    CircleHelp,
     CreditCard,
     Database,
     DollarSign,
@@ -26,6 +27,7 @@ import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import AdminActivityLogs from '@/components/admin/AdminActivityLogs.vue';
 import AdminDatabaseControl from '@/components/admin/AdminDatabaseControl.vue';
+import AdminFaqManager from '@/components/admin/AdminFaqManager.vue';
 import AdminFormBuilder from '@/components/admin/AdminFormBuilder.vue';
 import AdminMaterialsManager from '@/components/admin/AdminMaterialsManager.vue';
 import AdminOrdersManager from '@/components/admin/AdminOrdersManager.vue';
@@ -44,6 +46,7 @@ import type {
     AdminActivityLogItem,
     AdminDatabaseTableItem,
     AdminEnrollmentItem,
+    AdminFaqItem,
     AdminFilters,
     AdminFreeResourceItem,
     AdminGroupItem,
@@ -75,6 +78,7 @@ const props = defineProps<{
     payment_control: AdminPaymentControl;
     parent_accounts: PaginatedData<AdminParentAccessItem>;
     social_links: AdminSocialLinkItem[];
+    faqs: AdminFaqItem[];
     users: PaginatedData<AdminUserItem>;
     activity_logs: PaginatedData<AdminActivityLogItem>;
     session_overview: AdminSessionOverview;
@@ -101,6 +105,7 @@ const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Home; superAdmi
     { id: 'forms', label: 'Screening Form Builder', icon: SlidersHorizontal },
     { id: 'parent_access', label: 'Parent Access', icon: KeyRound },
     { id: 'social_links', label: 'Social Media Links', icon: Share2 },
+    { id: 'faqs', label: 'Frequently Asked Questions', icon: CircleHelp },
     { id: 'users', label: 'Users & Access', icon: Shield },
     { id: 'activity_logs', label: 'Activity Logs', icon: Activity },
     { id: 'database_control', label: 'Database Control', icon: Database, superAdminOnly: true },
@@ -599,7 +604,14 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
             :permissions="permissions.social_links"
         />
 
-        <!-- 9. Users & Co-Admin Access Tab -->
+        <!-- 9. Frequently Asked Questions Tab -->
+        <AdminFaqManager
+            v-else-if="activeTab === 'faqs'"
+            :faqs="faqs"
+            :permissions="permissions.faqs"
+        />
+
+        <!-- 10. Users & Co-Admin Access Tab -->
         <AdminUsersManager
             v-else-if="activeTab === 'users'"
             :users="users"

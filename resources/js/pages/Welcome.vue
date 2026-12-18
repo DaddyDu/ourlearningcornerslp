@@ -24,6 +24,13 @@ import {
     Video,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import AboutSection from '@/components/public/AboutSection.vue';
 import AdvocaciesSection from '@/components/public/AdvocaciesSection.vue';
 import CheckoutModal from '@/components/public/CheckoutModal.vue';
@@ -62,6 +69,42 @@ const workshopSearch = ref<string>('');
 const catalogPage = ref<number>(1);
 const CATALOG_PAGE_SIZE = 6;
 const openFaqId = ref<number | null>(props.faqs[0]?.id ?? null);
+const faqModalOpen = ref(false);
+const faqCategoryFilter = ref('All Categories');
+const FAQ_PREVIEW_LIMIT = 5;
+
+const faqCategories = [
+    'All Categories',
+    'About Our Learning Corner',
+    'Seminars, Workshops & Learning Materials',
+    'Registration & Payment',
+    'Accessing Your Learning Materials',
+    'Live Online Workshop Information',
+    'Technical Support',
+];
+
+const previewFaqs = computed(() => props.faqs.slice(0, FAQ_PREVIEW_LIMIT));
+const filteredModalFaqs = computed(() =>
+    faqCategoryFilter.value === 'All Categories'
+        ? props.faqs
+        : props.faqs.filter((faq) => faq.category === faqCategoryFilter.value),
+);
+
+function faqAnswerLines(answer: string): string[] {
+    return answer.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+function isFaqBullet(line: string): boolean {
+    return /^([-*•]\s+|\d+[.)]\s+)/.test(line);
+}
+
+function isFaqHeading(line: string): boolean {
+    return line.endsWith(':') || /^(Recorded seminars include|Live workshops include)$/i.test(line);
+}
+
+function faqBulletText(line: string): string {
+    return line.replace(/^([-*•]\s+|\d+[.)]\s+)/, '');
+}
 const selectedWorkshop = ref<PublicWorkshop | null>(null);
 const page = usePage();
 const activeOrderPopup = ref<OrderPopupPayload | null>(null);
@@ -656,7 +699,7 @@ const steps = [
 
                             <div class="mt-6 space-y-3">
                                 <div
-                                    v-for="faq in faqs"
+                                    v-for="faq in previewFaqs"
                                     :key="faq.id"
                                     class="overflow-hidden rounded-2xl border border-[#DCE7F0] bg-white"
                                 >
@@ -665,7 +708,10 @@ const steps = [
                                         class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#1A3668]"
                                         @click="toggleFaq(faq.id)"
                                     >
-                                        <span>{{ faq.question }}</span>
+                                        <span class="min-w-0">
+                                            <span class="mb-1 block text-[10px] font-semibold tracking-wide text-[#0EA5A4] uppercase">{{ faq.category }}</span>
+                                            {{ faq.question }}
+                                        </span>
                                         <ChevronDown
                                             class="h-4 w-4 shrink-0 text-[#0EA5A4] transition-transform"
                                             :class="{ 'rotate-180': openFaqId === faq.id }"
@@ -675,10 +721,25 @@ const steps = [
                                         v-if="openFaqId === faq.id"
                                         class="border-t border-[#E2ECF4] px-5 py-4 text-sm leading-relaxed text-[#475569]"
                                     >
-                                        {{ faq.answer }}
+                                        <template v-for="(line, index) in faqAnswerLines(faq.answer)" :key="index">
+                                            <ul v-if="isFaqBullet(line)" class="mb-2 list-disc space-y-1 pl-5 marker:text-[#1A3668]">
+                                                <li>{{ faqBulletText(line) }}</li>
+                                            </ul>
+                                            <p v-else-if="isFaqHeading(line)" class="mb-2 font-semibold text-[#1A3668]">{{ line }}</p>
+                                            <p v-else class="mb-2 last:mb-0">{{ line }}</p>
+                                        </template>
                                     </div>
                                 </div>
                             </div>
+
+                            <button
+                                v-if="faqs.length > FAQ_PREVIEW_LIMIT"
+                                type="button"
+                                class="mt-5 inline-flex items-center justify-center rounded-full border border-[#DCE7F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                                @click="faqModalOpen = true"
+                            >
+                                View All FAQs ({{ faqs.length }})
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -791,6 +852,67 @@ const steps = [
                 </div>
             </div>
         </footer>
+
+        <Dialog :open="faqModalOpen" @update:open="faqModalOpen = $event">
+            <DialogContent class="max-h-[85vh] overflow-hidden border-[#DCE7F0] bg-[#F4F8FB] p-0 sm:max-w-3xl">
+                <DialogHeader class="border-b border-[#E2ECF4] bg-white px-6 py-5">
+                    <DialogTitle class="text-[#1A3668]">Frequently Asked Questions</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        Browse all parent questions and answers by category.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="max-h-[65vh] overflow-y-auto px-6 py-5">
+                    <label class="mb-4 block">
+                        <span class="mb-1 block text-xs font-semibold text-[#1A3668]">Category</span>
+                        <select
+                            v-model="faqCategoryFilter"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2.5 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none sm:max-w-xs"
+                        >
+                            <option v-for="category in faqCategories" :key="category" :value="category">{{ category }}</option>
+                        </select>
+                    </label>
+
+                    <div v-if="filteredModalFaqs.length > 0" class="space-y-3">
+                        <div
+                            v-for="faq in filteredModalFaqs"
+                            :key="faq.id"
+                            class="overflow-hidden rounded-2xl border border-[#DCE7F0] bg-white"
+                        >
+                            <button
+                                type="button"
+                                class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#1A3668]"
+                                @click="toggleFaq(faq.id)"
+                            >
+                                <span class="min-w-0">
+                                    <span class="mb-1 block text-[10px] font-semibold tracking-wide text-[#0EA5A4] uppercase">{{ faq.category }}</span>
+                                    {{ faq.question }}
+                                </span>
+                                <ChevronDown
+                                    class="h-4 w-4 shrink-0 text-[#0EA5A4] transition-transform"
+                                    :class="{ 'rotate-180': openFaqId === faq.id }"
+                                />
+                            </button>
+                            <div
+                                v-if="openFaqId === faq.id"
+                                class="border-t border-[#E2ECF4] px-5 py-4 text-sm leading-relaxed text-[#475569]"
+                            >
+                                <template v-for="(line, index) in faqAnswerLines(faq.answer)" :key="index">
+                                    <ul v-if="isFaqBullet(line)" class="mb-2 list-disc space-y-1 pl-5 marker:text-[#1A3668]">
+                                        <li>{{ faqBulletText(line) }}</li>
+                                    </ul>
+                                    <p v-else-if="isFaqHeading(line)" class="mb-2 font-semibold text-[#1A3668]">{{ line }}</p>
+                                    <p v-else class="mb-2 last:mb-0">{{ line }}</p>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="rounded-2xl border border-dashed border-[#DCE7F0] bg-white px-6 py-10 text-center text-sm text-[#475569]">
+                        No FAQs match this category.
+                    </p>
+                </div>
+            </DialogContent>
+        </Dialog>
 
         <CheckoutModal
             :workshop="selectedWorkshop"

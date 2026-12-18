@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\DatabaseControlController;
 use App\Http\Controllers\Admin\EnrollmentReviewController;
+use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FreeResourceController as AdminFreeResourceController;
 use App\Http\Controllers\Admin\LearningMaterialController as AdminLearningMaterialController;
 use App\Http\Controllers\Admin\OrderManagementController;
@@ -148,6 +149,16 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('/social-links/{socialLink}', [SocialLinkController::class, 'destroy'])
             ->middleware('admin.permission:social_links,delete')
             ->name('social-links.destroy');
+
+        Route::post('/faqs', [FaqController::class, 'store'])
+            ->middleware('admin.permission:faqs,write')
+            ->name('faqs.store');
+        Route::put('/faqs/{faq}', [FaqController::class, 'update'])
+            ->middleware('admin.permission:faqs,update')
+            ->name('faqs.update');
+        Route::delete('/faqs/{faq}', [FaqController::class, 'destroy'])
+            ->middleware('admin.permission:faqs,delete')
+            ->name('faqs.destroy');
 
         Route::post('/users', [UserManagementController::class, 'store'])
             ->middleware('admin.permission:users,write')
