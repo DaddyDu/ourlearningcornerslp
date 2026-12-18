@@ -84,9 +84,9 @@ class HomeController extends Controller
                     'recording_access_days' => $workshop->recording_access_days,
                     'is_featured' => $workshop->is_featured,
                     'remaining_slots' => $remainingSlots,
-                    'next_session_label' => $nextSession !== null
-                        ? $nextSession->starts_at->timezone('Asia/Manila')->format('M j, Y · g:i A').' PHT'
-                        : 'Self-paced / Flexible schedule',
+                    'next_session_label' => $workshop->isRecordedSeminar()
+                        ? 'Self-Paced Learning · Choose Your Video Access Period'
+                        : 'Live Zoom Sessions · Access to Session Recordings',
                     'session_lines' => $sessionLines,
                     'session_time_label' => $sessionTimeLabel,
                     'variants' => $variants,

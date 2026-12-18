@@ -189,11 +189,11 @@ const structuredDataJson = computed(() =>
 );
 
 const enrollmentHighlights = [
-    { icon: ClipboardCheck, label: 'Personal Screening Review' },
-    { icon: Users, label: 'Small-Group Cohort Matching' },
-    { icon: Video, label: 'Live Zoom (PHT)' },
-    { icon: PlayCircle, label: '3-Month Replay Access' },
-    { icon: ShieldCheck, label: 'PayMongo · GCash, Maya, QR Ph & Card' },
+    { icon: ClipboardCheck, label: 'Recorded seminars & live workshops' },
+    { icon: Users, label: 'Taglish Learning Materials' },
+    { icon: Video, label: 'Downloadable handouts & guides' },
+    { icon: PlayCircle, label: 'Flexible video access periods' },
+    { icon: ShieldCheck, label: 'Multiple payment options: Gcash, QRPh, Maya' },
 ];
 
 const defaultPaymentMethods: PaymentMethodOption[] = [
@@ -213,32 +213,32 @@ function toggleFaq(id: number): void {
 
 const trustBadges = [
     { icon: Award, label: 'PRC-Licensed Filipino SLP' },
-    { icon: Users, label: 'Small Group Cohort Matching' },
-    { icon: PlayCircle, label: '3-Month Replay Access' },
-    { icon: HeartHandshake, label: 'Parent-Friendly Home Strategies' },
+    { icon: Users, label: 'Practical Ideas for Home & Daily Routines' },
+    { icon: PlayCircle, label: 'taglish learning materials with flexible pace' },
+    { icon: HeartHandshake, label: 'Neurodiversity-AffirmingApproach' },
 ];
 
 const steps = [
     {
         step: 'Step 1',
-        icon: CreditCard,
-        title: 'Register & Pay',
+        icon: ClipboardCheck,
+        title: 'Choose Your Learning Option',
         description:
-            'Create your parent account and complete checkout via GCash, Maya, Bank Transfer, or Card for instant portal access.',
+            'Browse our recorded seminars and live online workshops. Select the topic and format that best fits your family’s needs.',
     },
     {
         step: 'Step 2',
-        icon: ClipboardCheck,
-        title: 'Complete Screening Form',
+        icon: CreditCard,
+        title: 'Register and Pay',
         description:
-            'Share your child’s current communication profile, home language, and goals so Teacher Jacq can review your family’s needs.',
+            'Create your account, complete the registration details, and pay using the available payment options. Live workshop participants will also complete a child screening form for group placement.',
     },
     {
         step: 'Step 3',
         icon: Video,
-        title: 'Get Matched & Join Live',
+        title: 'Access Your Parent Portal',
         description:
-            'Receive your small-group cohort assignment (e.g., Nonconversant Group), time-gated Zoom links, and tailored handouts.',
+            'Find your enrolled seminars or workshop details, watch available recordings, join scheduled live sessions, and download your handouts and learning materials in your learning portal.',
     },
 ];
 </script>
@@ -283,11 +283,11 @@ const steps = [
                             <h1
                                 class="mt-5 text-4xl font-bold tracking-tight text-[#1A3668] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]"
                             >
-                                A Safe Space to Grow Your Child’s Voice at Home
+                                Understand Your Child. Support Their Growth.
                             </h1>
 
                             <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
-                                Neurodiversity-affirming, play-based workshops and parent coaching built for Filipino families. We match caregivers into small cohorts by communication profile—so every strategy you learn fits your child right now.
+                                Practical, neurodiversity-affirming parent education for Filipino families. Explore recorded seminars, live online workshops, and free resources on communication, behavior, and child development.
                             </p>
 
                             <div class="mt-8 flex flex-wrap items-center gap-4">
@@ -301,7 +301,7 @@ const steps = [
                                     href="#how-it-works"
                                     class="inline-flex items-center justify-center rounded-full border border-[#DCE7F0] bg-white px-7 py-3.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50 hover:text-[#0EA5A4]"
                                 >
-                                    How Enrollment Works
+                                    Get to Know OLC
                                 </a>
                             </div>
 
@@ -445,7 +445,7 @@ const steps = [
                             Workshop &amp; Course Catalog
                         </h2>
                         <p class="mt-2 max-w-2xl text-sm text-[#475569]">
-                            Choose the workshop that fits your family’s goals. Every enrollment includes screening-based cohort placement, live Zoom access, and downloadable home guides.
+                            Explore our recorded seminars and live online workshops, created to help Filipino families better understand their children's communication, development, and everyday needs. Learn at your own pace or join Teacher Jacq for interactive parent learning sessions.
                         </p>
                     </div>
 

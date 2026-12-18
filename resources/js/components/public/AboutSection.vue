@@ -64,7 +64,7 @@ onUnmounted(() => {
                         Our Learning Corner
                     </h2>
                     <p class="mt-4 text-sm leading-relaxed text-[#475569] sm:text-base">
-                        We provide creative, family-centered communication solutions, creating meaningful experiences that support children and caregivers at home.
+                        Get to know the experiences, beliefs, and purpose that inspired the creation of Our Learning Corner.
                     </p>
                 </div>
 
