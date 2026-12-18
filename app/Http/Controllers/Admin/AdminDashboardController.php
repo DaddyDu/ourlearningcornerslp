@@ -7,6 +7,7 @@ use App\Enums\ScreeningFieldType;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
+use App\Models\Faq;
 use App\Models\FreeResource;
 use App\Models\LearningMaterial;
 use App\Models\Order;
@@ -376,6 +377,23 @@ class AdminDashboardController extends Controller
                 ->all()
             : [];
 
+        $faqs = $currentUser->hasAdminPermission('faqs', 'read')
+            ? Faq::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Faq $faq): array => [
+                    'id' => $faq->id,
+                    'question' => $faq->question,
+                    'answer' => $faq->answer,
+                    'category' => $faq->category,
+                    'is_published' => $faq->is_published,
+                    'sort_order' => $faq->sort_order,
+                ])
+                ->values()
+                ->all()
+            : [];
+
         $logSearch = $request->string('log_search')->trim()->toString();
         $logModuleFilter = $request->string('log_module', 'all')->toString();
         $logActionFilter = $request->string('log_action', 'all')->toString();
@@ -444,6 +462,7 @@ class AdminDashboardController extends Controller
             'materials' => $materials,
             'free_resources' => $freeResources,
             'social_links' => $socialLinks,
+            'faqs' => $faqs,
             'orders' => $orders,
             'parent_accounts' => $parentAccounts,
             'users' => $users,

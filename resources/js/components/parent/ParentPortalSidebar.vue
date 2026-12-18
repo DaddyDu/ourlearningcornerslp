@@ -66,9 +66,7 @@ const navItems: Array<{
                     alt="Our Learning Corner"
                     class="h-12 w-auto object-contain"
                 />
-                <span class="mt-1 font-serif text-xs italic text-[#0EA5A4]">
-                    With Teacher Jacq
-                </span>
+
             </Link>
 
             <nav aria-label="Parent portal navigation" class="mt-7 space-y-1.5">

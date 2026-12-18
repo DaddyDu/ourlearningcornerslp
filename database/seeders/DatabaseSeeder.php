@@ -419,34 +419,48 @@ class DatabaseSeeder extends Seeder
     private function seedFaqs(): void
     {
         $faqs = [
-            [
-                'question' => 'Why is there a screening form?',
-                'answer' => 'The screening form helps Teacher Jacq understand your child\'s communication profile before live sessions. It is how we keep groups small, relevant, and supportive instead of placing every family in the same room.',
-            ],
-            [
-                'question' => 'How are groups assigned?',
-                'answer' => 'After you submit the screening form, Teacher Jacq reviews your responses and matches you to a cohort such as the Nonconversant Group or Early Communicators. You will see the assignment, schedule, and materials in your parent portal.',
-            ],
-            [
-                'question' => 'What if I miss a live Zoom session?',
-                'answer' => 'Recordings are published after the live session and remain available for your recording-access window, typically 3 months. Handouts and additional resources stay available even after recordings expire.',
-            ],
-            [
-                'question' => 'How long do I have access to recordings and handouts?',
-                'answer' => 'Recordings are available for the workshop\'s recording access period, shown in your portal as a specific expiration date. Handouts and additional resources remain accessible permanently.',
-            ],
-            [
-                'question' => 'Which payment methods are accepted?',
-                'answer' => 'You can pay with GCash, Maya, bank transfer, or card. Pending GCash and bank transfers can be verified by Teacher Jacq before Stage 1 portal access opens.',
-            ],
+            ['What is Our Learning Corner?', 'About Our Learning Corner', 'Our Learning Corner (OLC) is a Filipino parent education platform led by Teacher Jacq.\n\nWe offer:\n- Recorded seminars\n- Live online parent workshops\n- Practical learning materials for home and everyday routines'],
+            ['Who is Teacher Jacq?', 'About Our Learning Corner', 'Teacher Jacq is a PRC-licensed Filipino speech-language pathologist who creates neurodiversity-affirming learning experiences for Filipino families.'],
+            ['What approach does OLC use?', 'About Our Learning Corner', 'OLC uses a family-centered and neurodiversity-affirming approach.\n\nPrograms emphasize:\n- Play-based learning\n- Practical communication strategies\n- Respect for each child’s individual pace\n- Collaboration with caregivers'],
+            ['Is OLC a therapy or medical service?', 'About Our Learning Corner', 'OLC provides parent education and workshop support. It does not replace individual clinical assessment, therapy, or medical care.'],
+            ['Can I send a message before enrolling?', 'About Our Learning Corner', 'Yes. Use the Contact section or the official social media channels listed on the website for general enrollment or program questions.'],
+            ['What types of learning options are available?', 'Seminars, Workshops & Learning Materials', 'OLC offers several learning formats:\n- Individual recorded seminars\n- Recorded seminar bundles\n- Live online parent workshops\n- Downloadable handouts and guides'],
+            ['What is included in a recorded seminar?', 'Seminars, Workshops & Learning Materials', 'Most recorded seminars include:\n- Seminar videos divided into learning parts\n- Downloadable handouts or guides\n- Reflection prompts for applying strategies at home'],
+            ['What is included in a live workshop?', 'Seminars, Workshops & Learning Materials', 'Live workshops may include:\n- Scheduled Zoom sessions\n- Workshop recordings within the selected access period\n- Downloadable handouts and learning materials\n- Screening and group placement'],
+            ['Are seminar and workshop materials available in Taglish?', 'Seminars, Workshops & Learning Materials', 'Yes. Learning materials are designed for Filipino families and may use Taglish so concepts remain clear and practical.'],
+            ['Can I buy a recorded seminar without joining a live workshop?', 'Seminars, Workshops & Learning Materials', 'Yes. Recorded seminars can be purchased separately. Live workshops are a different learning option and may require screening.'],
+            ['How do I register for a program?', 'Registration & Payment', 'Choose a workshop or seminar from the catalog, select the available offering, complete checkout, and follow the instructions sent to your account or email.'],
+            ['Do I need to create an account?', 'Registration & Payment', 'Yes. An account allows you to access enrolled programs, handouts, recordings, and your parent portal.'],
+            ['Which payment methods are accepted?', 'Registration & Payment', 'Payments may be made through GCash, Maya, QR Ph or online banking, and Visa or Mastercard, depending on the available PayMongo payment mode.'],
+            ['How is GCash or bank transfer verified?', 'Registration & Payment', 'Upload or submit the required proof through checkout and wait for verification. Once confirmed, the payment status will update in your account.'],
+            ['Can I register while my payment is pending?', 'Registration & Payment', 'You may complete registration and see a pending status, but access may remain restricted until payment verification is complete.'],
+            ['Will I receive a payment confirmation?', 'Registration & Payment', 'Yes. Confirmation is provided through the system, email, or parent portal once the payment is verified or completed.'],
+            ['Is a refund available?', 'Registration & Payment', 'Refunds depend on the program type and current payment status. Please contact Teacher Jacq before making a request so the situation can be reviewed.'],
+            ['Where can I find my enrolled program?', 'Accessing Your Learning Materials', 'Open the Parent or Customer dashboard after logging in. Your enrolled seminars and workshops will appear in the learning portal.'],
+            ['How do I watch seminar recordings?', 'Accessing Your Learning Materials', 'Open your enrolled program in the parent portal and use the available recording or learning materials section.'],
+            ['How long do recordings remain available?', 'Accessing Your Learning Materials', 'The available period depends on the offering. Your portal shows a specific recording expiration date for programs with limited replay access.'],
+            ['Do handouts expire?', 'Accessing Your Learning Materials', 'In most cases, handouts and downloadable guides remain permanently accessible unless a specific program states otherwise.'],
+            ['Why can I not access a recording yet?', 'Accessing Your Learning Materials', 'Access may be limited by payment verification, enrollment status, group assignment, or the scheduled release date for the recording.'],
+            ['Can I download the learning materials?', 'Accessing Your Learning Materials', 'Yes, when the material is provided as a downloadable file. Open it from the program page and use the download action.'],
+            ['What happens if I miss a live Zoom session?', 'Live Online Workshop Information', 'Recordings are published after the live session when replay access is included. You can catch up using the recording and available handouts.'],
+            ['Why is screening required for live workshops?', 'Live Online Workshop Information', 'Screening helps Teacher Jacq understand communication needs and place families into small groups that are appropriate for their stage and goals.'],
+            ['How are small groups assigned?', 'Live Online Workshop Information', 'Teacher Jacq reviews the completed screening form and assigns participants based on communication needs, form responses, and available cohort groups.'],
+            ['When will I receive the Zoom schedule?', 'Live Online Workshop Information', 'The schedule appears in your parent portal after enrollment and any required screening or payment verification is complete.'],
+            ['Can I change my assigned group?', 'Live Online Workshop Information', 'Group changes depend on availability and clinical review. Contact Teacher Jacq through the official contact channels for assistance.'],
+            ['What if the website or video is not loading?', 'Technical Support', 'Try the following steps:\n- Refresh the page\n- Check your internet connection\n- Try another browser or device\n- Clear browser cache and sign in again'],
+            ['Who should I contact for technical problems?', 'Technical Support', 'Contact the OLC support team through the official email or social channels listed on the website and include a screenshot if possible.'],
         ];
 
-        foreach ($faqs as $index => $faq) {
-            Faq::query()->create([
-                ...$faq,
-                'sort_order' => $index + 1,
-                'is_published' => true,
-            ]);
+        foreach ($faqs as $index => [$question, $category, $answer]) {
+            Faq::query()->updateOrCreate(
+                ['question' => $question],
+                [
+                    'answer' => $answer,
+                    'category' => $category,
+                    'sort_order' => $index + 1,
+                    'is_published' => true,
+                ],
+            );
         }
     }
 

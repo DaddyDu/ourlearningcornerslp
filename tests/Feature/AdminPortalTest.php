@@ -5,6 +5,7 @@ use App\Enums\OnboardingStage;
 use App\Enums\OrderStatus;
 use App\Models\ActivityLog;
 use App\Models\Enrollment;
+use App\Models\Faq;
 use App\Models\FreeResource;
 use App\Models\LearningMaterial;
 use App\Models\Order;
@@ -652,6 +653,59 @@ test('admin can create video or image upload screening questions and view submit
     $this->actingAs($admin)
         ->get(route('admin.enrollments.screening-file', ['enrollment' => $enrollment->id, 'questionId' => $question->id]))
         ->assertOk();
+});
+
+test('admin can manage frequently asked questions and welcome page displays published FAQs', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.faqs.store'), [
+            'question' => 'Which workshop is right for my child?',
+            'answer' => 'Choose the option that matches your child’s communication needs.',
+            'category' => 'About Our Learning Corner',
+            'is_published' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post(route('admin.faqs.store'), [
+            'question' => 'Hidden FAQ',
+            'answer' => 'This answer should not be public.',
+            'category' => 'Technical Support',
+            'is_published' => false,
+            'sort_order' => 2,
+        ])
+        ->assertRedirect();
+
+    $publishedFaq = Faq::query()->where('question', 'Which workshop is right for my child?')->firstOrFail();
+    $hiddenFaq = Faq::query()->where('question', 'Hidden FAQ')->firstOrFail();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Welcome')
+            ->has('faqs', 1)
+            ->where('faqs.0.question', 'Which workshop is right for my child?')
+        );
+
+    $this->actingAs($admin)
+        ->put(route('admin.faqs.update', $publishedFaq), [
+            'question' => 'How do I choose a workshop?',
+            'answer' => 'Review the recorded seminar or live workshop format.',
+            'category' => 'Seminars, Workshops & Learning Materials',
+            'is_published' => true,
+            'sort_order' => 1,
+        ])
+        ->assertRedirect();
+
+    expect($publishedFaq->fresh()->question)->toBe('How do I choose a workshop?');
+
+    $this->actingAs($admin)
+        ->delete(route('admin.faqs.destroy', $hiddenFaq))
+        ->assertRedirect();
+
+    expect(Faq::query()->find($hiddenFaq->id))->toBeNull();
 });
 
 test('admin can manage social media links and welcome page displays active links', function () {

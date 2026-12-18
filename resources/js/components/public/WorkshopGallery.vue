@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
                     Workshop Gallery
                 </h2>
                 <p class="mt-2 max-w-2xl text-sm text-[#475569]">
-                    Snapshots from our play-based workshops, parent coaching sessions, and families growing together.
+                    A glimpse into our learning sessions, shared conversations, and meaningful moments with Filipino families.
                 </p>
             </div>
 

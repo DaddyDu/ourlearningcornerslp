@@ -24,6 +24,13 @@ import {
     Video,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import AboutSection from '@/components/public/AboutSection.vue';
 import AdvocaciesSection from '@/components/public/AdvocaciesSection.vue';
 import CheckoutModal from '@/components/public/CheckoutModal.vue';
@@ -62,6 +69,42 @@ const workshopSearch = ref<string>('');
 const catalogPage = ref<number>(1);
 const CATALOG_PAGE_SIZE = 6;
 const openFaqId = ref<number | null>(props.faqs[0]?.id ?? null);
+const faqModalOpen = ref(false);
+const faqCategoryFilter = ref('All Categories');
+const FAQ_PREVIEW_LIMIT = 5;
+
+const faqCategories = [
+    'All Categories',
+    'About Our Learning Corner',
+    'Seminars, Workshops & Learning Materials',
+    'Registration & Payment',
+    'Accessing Your Learning Materials',
+    'Live Online Workshop Information',
+    'Technical Support',
+];
+
+const previewFaqs = computed(() => props.faqs.slice(0, FAQ_PREVIEW_LIMIT));
+const filteredModalFaqs = computed(() =>
+    faqCategoryFilter.value === 'All Categories'
+        ? props.faqs
+        : props.faqs.filter((faq) => faq.category === faqCategoryFilter.value),
+);
+
+function faqAnswerLines(answer: string): string[] {
+    return answer.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+function isFaqBullet(line: string): boolean {
+    return /^([-*•]\s+|\d+[.)]\s+)/.test(line);
+}
+
+function isFaqHeading(line: string): boolean {
+    return line.endsWith(':') || /^(Recorded seminars include|Live workshops include)$/i.test(line);
+}
+
+function faqBulletText(line: string): string {
+    return line.replace(/^([-*•]\s+|\d+[.)]\s+)/, '');
+}
 const selectedWorkshop = ref<PublicWorkshop | null>(null);
 const page = usePage();
 const activeOrderPopup = ref<OrderPopupPayload | null>(null);
@@ -189,11 +232,11 @@ const structuredDataJson = computed(() =>
 );
 
 const enrollmentHighlights = [
-    { icon: ClipboardCheck, label: 'Personal Screening Review' },
-    { icon: Users, label: 'Small-Group Cohort Matching' },
-    { icon: Video, label: 'Live Zoom (PHT)' },
-    { icon: PlayCircle, label: '3-Month Replay Access' },
-    { icon: ShieldCheck, label: 'PayMongo · GCash, Maya, QR Ph & Card' },
+    { icon: ClipboardCheck, label: 'Recorded seminars & live workshops' },
+    { icon: Users, label: 'Taglish Learning Materials' },
+    { icon: Video, label: 'Downloadable handouts & guides' },
+    { icon: PlayCircle, label: 'Flexible video access periods' },
+    { icon: ShieldCheck, label: 'Multiple payment options: Gcash, QRPh, Maya' },
 ];
 
 const defaultPaymentMethods: PaymentMethodOption[] = [
@@ -213,32 +256,32 @@ function toggleFaq(id: number): void {
 
 const trustBadges = [
     { icon: Award, label: 'PRC-Licensed Filipino SLP' },
-    { icon: Users, label: 'Small Group Cohort Matching' },
-    { icon: PlayCircle, label: '3-Month Replay Access' },
-    { icon: HeartHandshake, label: 'Parent-Friendly Home Strategies' },
+    { icon: Users, label: 'Practical Ideas for Home & Daily Routines' },
+    { icon: PlayCircle, label: 'taglish learning materials with flexible pace' },
+    { icon: HeartHandshake, label: 'Neurodiversity-AffirmingApproach' },
 ];
 
 const steps = [
     {
         step: 'Step 1',
-        icon: CreditCard,
-        title: 'Register & Pay',
+        icon: ClipboardCheck,
+        title: 'Choose Your Learning Option',
         description:
-            'Create your parent account and complete checkout via GCash, Maya, Bank Transfer, or Card for instant portal access.',
+            'Browse our recorded seminars and live online workshops. Select the topic and format that best fits your family’s needs.',
     },
     {
         step: 'Step 2',
-        icon: ClipboardCheck,
-        title: 'Complete Screening Form',
+        icon: CreditCard,
+        title: 'Register and Pay',
         description:
-            'Share your child’s current communication profile, home language, and goals so Teacher Jacq can review your family’s needs.',
+            'Create your account, complete the registration details, and pay using the available payment options. Live workshop participants will also complete a child screening form for group placement.',
     },
     {
         step: 'Step 3',
         icon: Video,
-        title: 'Get Matched & Join Live',
+        title: 'Access Your Parent Portal',
         description:
-            'Receive your small-group cohort assignment (e.g., Nonconversant Group), time-gated Zoom links, and tailored handouts.',
+            'Find your enrolled seminars or workshop details, watch available recordings, join scheduled live sessions, and download your handouts and learning materials in your learning portal.',
     },
 ];
 </script>
@@ -283,11 +326,11 @@ const steps = [
                             <h1
                                 class="mt-5 text-4xl font-bold tracking-tight text-[#1A3668] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]"
                             >
-                                A Safe Space to Grow Your Child’s Voice at Home
+                                Understand Your Child. Support Their Growth.
                             </h1>
 
                             <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
-                                Neurodiversity-affirming, play-based workshops and parent coaching built for Filipino families. We match caregivers into small cohorts by communication profile—so every strategy you learn fits your child right now.
+                                Practical, neurodiversity-affirming parent education for Filipino families. Explore recorded seminars, live online workshops, and free resources on communication, behavior, and child development.
                             </p>
 
                             <div class="mt-8 flex flex-wrap items-center gap-4">
@@ -301,7 +344,7 @@ const steps = [
                                     href="#how-it-works"
                                     class="inline-flex items-center justify-center rounded-full border border-[#DCE7F0] bg-white px-7 py-3.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50 hover:text-[#0EA5A4]"
                                 >
-                                    How Enrollment Works
+                                    Get to Know OLC
                                 </a>
                             </div>
 
@@ -445,7 +488,7 @@ const steps = [
                             Workshop &amp; Course Catalog
                         </h2>
                         <p class="mt-2 max-w-2xl text-sm text-[#475569]">
-                            Choose the workshop that fits your family’s goals. Every enrollment includes screening-based cohort placement, live Zoom access, and downloadable home guides.
+                            Explore our recorded seminars and live online workshops, created to help Filipino families better understand their children's communication, development, and everyday needs. Learn at your own pace or join Teacher Jacq for interactive parent learning sessions.
                         </p>
                     </div>
 
@@ -656,7 +699,7 @@ const steps = [
 
                             <div class="mt-6 space-y-3">
                                 <div
-                                    v-for="faq in faqs"
+                                    v-for="faq in previewFaqs"
                                     :key="faq.id"
                                     class="overflow-hidden rounded-2xl border border-[#DCE7F0] bg-white"
                                 >
@@ -665,7 +708,10 @@ const steps = [
                                         class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#1A3668]"
                                         @click="toggleFaq(faq.id)"
                                     >
-                                        <span>{{ faq.question }}</span>
+                                        <span class="min-w-0">
+                                            <span class="mb-1 block text-[10px] font-semibold tracking-wide text-[#0EA5A4] uppercase">{{ faq.category }}</span>
+                                            {{ faq.question }}
+                                        </span>
                                         <ChevronDown
                                             class="h-4 w-4 shrink-0 text-[#0EA5A4] transition-transform"
                                             :class="{ 'rotate-180': openFaqId === faq.id }"
@@ -675,10 +721,25 @@ const steps = [
                                         v-if="openFaqId === faq.id"
                                         class="border-t border-[#E2ECF4] px-5 py-4 text-sm leading-relaxed text-[#475569]"
                                     >
-                                        {{ faq.answer }}
+                                        <template v-for="(line, index) in faqAnswerLines(faq.answer)" :key="index">
+                                            <ul v-if="isFaqBullet(line)" class="mb-2 list-disc space-y-1 pl-5 marker:text-[#1A3668]">
+                                                <li>{{ faqBulletText(line) }}</li>
+                                            </ul>
+                                            <p v-else-if="isFaqHeading(line)" class="mb-2 font-semibold text-[#1A3668]">{{ line }}</p>
+                                            <p v-else class="mb-2 last:mb-0">{{ line }}</p>
+                                        </template>
                                     </div>
                                 </div>
                             </div>
+
+                            <button
+                                v-if="faqs.length > FAQ_PREVIEW_LIMIT"
+                                type="button"
+                                class="mt-5 inline-flex items-center justify-center rounded-full border border-[#DCE7F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:text-[#0EA5A4]"
+                                @click="faqModalOpen = true"
+                            >
+                                View All FAQs ({{ faqs.length }})
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -791,6 +852,67 @@ const steps = [
                 </div>
             </div>
         </footer>
+
+        <Dialog :open="faqModalOpen" @update:open="faqModalOpen = $event">
+            <DialogContent class="max-h-[85vh] overflow-hidden border-[#DCE7F0] bg-[#F4F8FB] p-0 sm:max-w-3xl">
+                <DialogHeader class="border-b border-[#E2ECF4] bg-white px-6 py-5">
+                    <DialogTitle class="text-[#1A3668]">Frequently Asked Questions</DialogTitle>
+                    <DialogDescription class="text-xs text-[#475569]">
+                        Browse all parent questions and answers by category.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="max-h-[65vh] overflow-y-auto px-6 py-5">
+                    <label class="mb-4 block">
+                        <span class="mb-1 block text-xs font-semibold text-[#1A3668]">Category</span>
+                        <select
+                            v-model="faqCategoryFilter"
+                            class="w-full rounded-xl border border-[#DCE7F0] bg-white px-3 py-2.5 text-sm text-[#1A3668] focus:border-[#0EA5A4] focus:outline-none sm:max-w-xs"
+                        >
+                            <option v-for="category in faqCategories" :key="category" :value="category">{{ category }}</option>
+                        </select>
+                    </label>
+
+                    <div v-if="filteredModalFaqs.length > 0" class="space-y-3">
+                        <div
+                            v-for="faq in filteredModalFaqs"
+                            :key="faq.id"
+                            class="overflow-hidden rounded-2xl border border-[#DCE7F0] bg-white"
+                        >
+                            <button
+                                type="button"
+                                class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#1A3668]"
+                                @click="toggleFaq(faq.id)"
+                            >
+                                <span class="min-w-0">
+                                    <span class="mb-1 block text-[10px] font-semibold tracking-wide text-[#0EA5A4] uppercase">{{ faq.category }}</span>
+                                    {{ faq.question }}
+                                </span>
+                                <ChevronDown
+                                    class="h-4 w-4 shrink-0 text-[#0EA5A4] transition-transform"
+                                    :class="{ 'rotate-180': openFaqId === faq.id }"
+                                />
+                            </button>
+                            <div
+                                v-if="openFaqId === faq.id"
+                                class="border-t border-[#E2ECF4] px-5 py-4 text-sm leading-relaxed text-[#475569]"
+                            >
+                                <template v-for="(line, index) in faqAnswerLines(faq.answer)" :key="index">
+                                    <ul v-if="isFaqBullet(line)" class="mb-2 list-disc space-y-1 pl-5 marker:text-[#1A3668]">
+                                        <li>{{ faqBulletText(line) }}</li>
+                                    </ul>
+                                    <p v-else-if="isFaqHeading(line)" class="mb-2 font-semibold text-[#1A3668]">{{ line }}</p>
+                                    <p v-else class="mb-2 last:mb-0">{{ line }}</p>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="rounded-2xl border border-dashed border-[#DCE7F0] bg-white px-6 py-10 text-center text-sm text-[#475569]">
+                        No FAQs match this category.
+                    </p>
+                </div>
+            </DialogContent>
+        </Dialog>
 
         <CheckoutModal
             :workshop="selectedWorkshop"

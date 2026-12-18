@@ -16,6 +16,7 @@ export type AdminModuleKey =
     | 'orders'
     | 'forms'
     | 'social_links'
+    | 'faqs'
     | 'parent_access'
     | 'users'
     | 'activity_logs';
@@ -44,6 +45,15 @@ export interface AdminSocialLinkItem {
     label: string;
     url: string;
     is_active: boolean;
+    sort_order: number;
+}
+
+export interface AdminFaqItem {
+    id: number;
+    question: string;
+    answer: string;
+    category: string;
+    is_published: boolean;
     sort_order: number;
 }
 

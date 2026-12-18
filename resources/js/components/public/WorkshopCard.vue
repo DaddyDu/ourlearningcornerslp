@@ -123,11 +123,11 @@ function formatPeso(amount: number): string {
             <div class="mt-5 space-y-2.5 rounded-2xl p-3.5 text-xs text-[#475569]" :class="innerBoxClass">
                 <div v-if="workshop.next_session_label" class="flex items-center gap-2 font-medium text-[#1A3668]">
                     <CalendarClock class="h-4 w-4 shrink-0 text-[#E93578]" />
-                    <span>Next live: {{ workshop.next_session_label }}</span>
+                    <span>{{ workshop.next_session_label }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <PlayCircle class="h-4 w-4 shrink-0 text-[#0EA5A4]" />
-                    <span>{{ workshop.recording_access_days }}-day replay access + permanent PDF handouts</span>
+                    <span>Downloadable Handouts · Printable Guides &amp; Reflection Prompts</span>
                 </div>
             </div>
         </div>

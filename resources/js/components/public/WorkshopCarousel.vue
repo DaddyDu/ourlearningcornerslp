@@ -17,33 +17,33 @@ interface CarouselSlide {
 const slides: CarouselSlide[] = [
     {
         src: carousel1,
-        alt: 'Teacher Jacq facilitating a warm, play-based speech and language workshop for families',
-        badge: 'Meet Teacher Jacq',
-        caption: 'Warm, connection-first guidance led by PRC-licensed Filipino SLP Teacher Jacq.',
+        alt: 'Guided by a real licensed SLP',
+        badge: 'Guided by a real licensed SLP',
+        caption: 'Professional knowledge, clinical experience, and a human perspective from a Filipino licensed speech-language pathologist.',
     },
     {
         src: carousel2,
-        alt: 'Parents and caregivers learning practical home communication strategies',
-        badge: 'Parent Coaching',
-        caption: 'Practical home routines in English and Taglish that fit everyday family life.',
+        alt: 'Learning and Support for Families',
+        badge: 'Learning and Support for Families',
+        caption: 'Self-paced recorded seminars and interactive online workshops with practical guidance you can bring into everyday family life.',
     },
     {
         src: carousel3,
-        alt: 'Small-group workshop cohort matched by communication profile',
-        badge: 'Small-Group Cohorts',
-        caption: 'Thoughtfully matched small groups so every session speaks to where your child is now.',
+        alt: 'Understanding Beyond Speech Therapy Activities',
+        badge: 'Understanding Beyond Speech Therapy Activities',
+        caption: 'More than activities, materials and techniques. Understand the principles, clinical reasoning, and developmental needs behind the strategies.',
     },
     {
         src: carousel8,
-        alt: 'Interactive play-based communication activities at Our Learning Corner',
-        badge: 'Play-Based Strategies',
-        caption: 'Neurodiversity-affirming activities that invite communication without pressure.',
+        alt: 'Honoring Neurodiversity',
+        badge: 'Honoring Neurodiversity',
+        caption: 'Respecting each child’s different ways of communicating, learning, developing, and experiencing the world, beyond typical expectations and milestones.',
     },
     {
         src: carousel16,
-        alt: 'Our Learning Corner workshop community and family support',
-        badge: 'A Safe Space to Grow',
-        caption: 'Supportive Filipino families growing together with live sessions, replays, and handouts.',
+        alt: 'Human Needs Before Expectations',
+        badge: 'Human Needs Before Expectations',
+        caption: 'Prioritizing the human needs of children and families, fostering growth and understanding beyond conventional expectations.',
     },
 ];
 
@@ -89,14 +89,14 @@ onBeforeUnmount(() => {
             <div>
                 <p class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#0EA5A4] uppercase">
                     <Sparkles class="h-3.5 w-3.5" />
-                    Inside Our Learning Corner
+                    Welcome to Our Learning Corner
                 </p>
                 <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#1A3668] sm:text-3xl">
-                    Workshops &amp; Moments with Teacher Jacq
+                    A Safe Space to Grow
                 </h2>
             </div>
             <p class="max-w-md text-sm text-[#475569]">
-                A closer look at our play-based parent workshops, small-group sessions, and community.
+                Practical, neurodiverse-friendly workshops for Filipino families navigating children's communication, development, and unique needs.
             </p>
         </div>
 
