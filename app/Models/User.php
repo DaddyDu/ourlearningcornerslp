@@ -32,11 +32,12 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
+ * @property bool $is_locked
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'admin_permissions', 'timezone'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'admin_permissions', 'timezone', 'is_locked'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -66,6 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected $attributes = [
         'role' => 'parent',
         'timezone' => 'Asia/Manila',
+        'is_locked' => false,
     ];
 
     /**
@@ -78,6 +80,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'role' => UserRole::class,
             'admin_permissions' => 'array',
+            'is_locked' => 'boolean',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     Bookmark,
     BookOpen,
@@ -10,8 +10,6 @@ import {
     Home,
     Layers,
     Lock,
-    MessageSquare,
-    MessageSquareHeart,
     QrCode,
     Receipt,
     Search,
@@ -23,7 +21,6 @@ import {
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
-import InputError from '@/components/InputError.vue';
 import JoyfulDashboardBannerIllustration from '@/components/JoyfulDashboardBannerIllustration.vue';
 import JoyfulPortalShell, { type PortalBreadcrumb } from '@/components/JoyfulPortalShell.vue';
 import MaterialCard from '@/components/parent/MaterialCard.vue';
@@ -33,7 +30,6 @@ import StatusHeader from '@/components/parent/StatusHeader.vue';
 import OrderPaymentModal from '@/components/public/OrderPaymentModal.vue';
 import { dashboard, home } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
-import { store as contactStore } from '@/routes/contact';
 import { edit as editProfile } from '@/routes/profile';
 import type {
     LearningMaterialItem,
@@ -43,7 +39,7 @@ import type {
 } from '@/types/parent';
 import type { OrderPopupPayload } from '@/types/workshop';
 
-type ParentNavSection = 'learning' | 'resources' | 'orders' | 'feedback';
+type ParentNavSection = 'learning' | 'resources' | 'orders';
 
 const props = defineProps<{
     enrollments: Array<{
@@ -154,7 +150,6 @@ const parentNavItems: Array<{
     { id: 'learning', label: 'My Learning', icon: Home },
     { id: 'resources', label: 'My Resources', icon: Folder },
     { id: 'orders', label: 'Orders & Transactions', icon: Receipt },
-    { id: 'feedback', label: 'My Feedback', icon: MessageSquare },
 ];
 
 const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
@@ -163,9 +158,6 @@ const breadcrumbs = computed<PortalBreadcrumb[]>(() => {
     }
     if (activeSection.value === 'orders') {
         return [{ label: 'My Learning' }, { label: 'Orders & Transactions' }];
-    }
-    if (activeSection.value === 'feedback') {
-        return [{ label: 'My Learning' }, { label: 'My Feedback' }];
     }
     if (props.enrollment) {
         return [
@@ -264,22 +256,6 @@ function formatPeso(amount: number): string {
         currency: 'PHP',
         maximumFractionDigits: 0,
     }).format(amount);
-}
-
-const feedbackForm = useForm({
-    name: currentUser.value?.name ?? '',
-    email: currentUser.value?.email ?? '',
-    subject: 'Workshop Feedback',
-    message: '',
-});
-
-function submitFeedback(): void {
-    feedbackForm.post(contactStore.url(), {
-        preserveScroll: true,
-        onSuccess: () => {
-            feedbackForm.reset('message');
-        },
-    });
 }
 
 const visibleMaterials = computed(() => {
@@ -431,7 +407,7 @@ const savedCount = computed(() =>
 
         <!-- Paginated Registered Workshops List -->
         <section
-            v-if="enrollments.length > 0 && activeSection !== 'feedback' && activeSection !== 'orders'"
+            v-if="enrollments.length > 0 && activeSection !== 'orders'"
             class="rounded-3xl border border-[#DCE7F0] bg-white p-5 shadow-2xs sm:p-6"
         >
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -538,80 +514,6 @@ const savedCount = computed(() =>
                     </button>
                 </div>
             </div>
-        </section>
-
-        <!-- My Feedback View -->
-        <section
-            v-if="activeSection === 'feedback'"
-            class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs sm:p-8"
-        >
-            <div class="flex items-center gap-3">
-                <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#E93578]">
-                    <MessageSquareHeart class="h-5 w-5" />
-                </span>
-                <div>
-                    <h1 class="text-xl font-bold text-[#1A3668]">My Feedback</h1>
-                    <p class="text-xs text-[#64748B]">
-                        Share your thoughts, wins, or questions with Teacher Jacq.
-                    </p>
-                </div>
-            </div>
-
-            <form class="mt-6 max-w-2xl space-y-4" @submit.prevent="submitFeedback">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Your Name</label>
-                        <input
-                            v-model="feedbackForm.name"
-                            type="text"
-                            required
-                            class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
-                        />
-                        <InputError class="mt-1" :message="feedbackForm.errors.name" />
-                    </div>
-                    <div>
-                        <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Email</label>
-                        <input
-                            v-model="feedbackForm.email"
-                            type="email"
-                            required
-                            class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
-                        />
-                        <InputError class="mt-1" :message="feedbackForm.errors.email" />
-                    </div>
-                </div>
-
-                <div>
-                    <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Topic</label>
-                    <input
-                        v-model="feedbackForm.subject"
-                        type="text"
-                        required
-                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
-                    />
-                    <InputError class="mt-1" :message="feedbackForm.errors.subject" />
-                </div>
-
-                <div>
-                    <label class="mb-1.5 block text-xs font-semibold text-[#334155]">Your Feedback or Reflection</label>
-                    <textarea
-                        v-model="feedbackForm.message"
-                        rows="4"
-                        required
-                        placeholder="How has the workshop been helping your family at home?"
-                        class="w-full rounded-xl border border-[#DCE7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm focus:border-[#0EA5A4] focus:outline-none"
-                    />
-                    <InputError class="mt-1" :message="feedbackForm.errors.message" />
-                </div>
-
-                <button
-                    type="submit"
-                    :disabled="feedbackForm.processing"
-                    class="rounded-full bg-[#E93578] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#D42667] disabled:opacity-60"
-                >
-                    {{ feedbackForm.processing ? 'Sending...' : 'Send Feedback' }}
-                </button>
-            </form>
         </section>
 
         <!-- Orders & Transactions View -->
