@@ -11,7 +11,7 @@ export interface ActiveMaterialUpload {
     message: string;
 }
 
-export const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks to avoid gateway timeouts
+export const CHUNK_SIZE = 1024 * 1024; // 1 MB chunks for production gateway request limits
 
 function getMetaCsrfToken(): string {
     return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
@@ -144,6 +144,10 @@ export function useChunkedMaterialUpload() {
                 });
 
                 if (!chunkRes.ok) {
+                    if (chunkRes.status === 413) {
+                        throw new Error('Upload rejected by the production server. Please try a smaller file or contact support.');
+                    }
+
                     throw new Error(`Upload failed at chunk ${index + 1} of ${totalChunks}.`);
                 }
 
