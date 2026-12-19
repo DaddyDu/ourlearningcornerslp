@@ -80,6 +80,10 @@ async function uploadScreeningFileInChunks(file: File, label: string): Promise<s
         });
 
         if (!res.ok) {
+            if (res.status === 413) {
+                throw new Error('Upload rejected by the production server. Please use a smaller file.');
+            }
+
             const err = (await res.json().catch(() => ({}))) as { message?: string };
             throw new Error(err.message || `Failed uploading ${label}.`);
         }
