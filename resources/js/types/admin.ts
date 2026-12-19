@@ -35,6 +35,8 @@ export interface AdminParentAccessItem {
     name: string;
     email: string;
     phone: string | null;
+    email_verified_at: string | null;
+    is_locked: boolean;
     enrollments_count: number;
     created_at: string | null;
 }

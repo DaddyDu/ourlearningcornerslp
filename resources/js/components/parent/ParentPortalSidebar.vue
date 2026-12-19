@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Folder, Home, MessageSquare, User } from '@lucide/vue';
+import { Folder, Home, User } from '@lucide/vue';
 import logo from '../../../assets/icons/logo.png';
 import JoyfulBrandMotto from '@/components/JoyfulBrandMotto.vue';
 import { home } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 
-export type ParentNavSection = 'learning' | 'resources' | 'feedback';
+export type ParentNavSection = 'learning' | 'resources';
 
 defineProps<{
     activeSection: ParentNavSection;
@@ -23,7 +23,6 @@ const navItems: Array<{
 }> = [
     { id: 'learning', label: 'My Learning', icon: Home },
     { id: 'resources', label: 'My Resources', icon: Folder },
-    { id: 'feedback', label: 'My Feedback', icon: MessageSquare },
 ];
 </script>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { KeyRound, Search } from '@lucide/vue';
+import { KeyRound, Lock, Search, ShieldCheck, Unlock } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import InputError from '@/components/InputError.vue';
@@ -12,7 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { resetPassword } from '@/routes/admin/parent-access';
+import { lock as setLocked, resetPassword, verifyEmail } from '@/routes/admin/parent-access';
 import type { AdminParentAccessItem, PaginatedData } from '@/types/admin';
 
 const props = defineProps<{
@@ -48,6 +48,25 @@ function openResetModal(parent: AdminParentAccessItem): void {
     selectedParent.value = parent;
     passwordForm.reset();
     passwordForm.clearErrors();
+}
+
+const verifyEmailForm = useForm({});
+
+function verifyParentEmail(parent: AdminParentAccessItem): void {
+    verifyEmailForm.post(verifyEmail.url(parent.id), {
+        preserveScroll: true,
+    });
+}
+
+const lockForm = useForm({
+    is_locked: false,
+});
+
+function toggleParentLock(parent: AdminParentAccessItem): void {
+    lockForm.is_locked = !parent.is_locked;
+    lockForm.put(setLocked.url(parent.id), {
+        preserveScroll: true,
+    });
 }
 
 function submitPasswordReset(): void {
@@ -95,6 +114,7 @@ function submitPasswordReset(): void {
                     <tr>
                         <th class="px-5 py-3">Parent</th>
                         <th class="px-5 py-3">Phone</th>
+                        <th class="px-5 py-3">Verification</th>
                         <th class="px-5 py-3">Enrollments</th>
                         <th class="px-5 py-3">Joined</th>
                         <th v-if="canUpdate !== false" class="px-5 py-3 text-right">Action</th>
@@ -110,6 +130,22 @@ function submitPasswordReset(): void {
                             {{ parent.phone ?? '—' }}
                         </td>
                         <td class="px-5 py-3.5">
+                            <div class="flex flex-col items-start gap-1">
+                                <span
+                                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                    :class="parent.email_verified_at ? 'bg-[#E6F7F7] text-[#0EA5A4]' : 'bg-amber-100 text-amber-800'"
+                                >
+                                    {{ parent.email_verified_at ? 'Verified' : 'Unverified' }}
+                                </span>
+                                <span
+                                    v-if="parent.is_locked"
+                                    class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700"
+                                >
+                                    Locked
+                                </span>
+                            </div>
+                        </td>
+                        <td class="px-5 py-3.5">
                             <span class="rounded-full bg-[#E6F7F7] px-2.5 py-0.5 text-xs font-semibold text-[#0EA5A4]">
                                 {{ parent.enrollments_count }}
                             </span>
@@ -118,6 +154,28 @@ function submitPasswordReset(): void {
                             {{ parent.created_at ?? '—' }}
                         </td>
                         <td v-if="canUpdate !== false" class="px-5 py-3.5 text-right">
+                            <div class="flex justify-end gap-2">
+                            <button
+                                v-if="!parent.email_verified_at"
+                                type="button"
+                                :disabled="verifyEmailForm.processing"
+                                class="inline-flex items-center gap-1.5 rounded-full border border-[#A7D8D5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0EA5A4] transition hover:bg-[#E6F7F7] disabled:opacity-60"
+                                @click="verifyParentEmail(parent)"
+                            >
+                                <ShieldCheck class="h-3.5 w-3.5" />
+                                <span>Verify Email</span>
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="lockForm.processing"
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-60"
+                                :class="parent.is_locked ? 'border-[#A7D8D5] bg-white text-[#0EA5A4] hover:bg-[#E6F7F7]' : 'border-red-200 bg-white text-red-700 hover:bg-red-50'"
+                                @click="toggleParentLock(parent)"
+                            >
+                                <Unlock v-if="parent.is_locked" class="h-3.5 w-3.5" />
+                                <Lock v-else class="h-3.5 w-3.5" />
+                                <span>{{ parent.is_locked ? 'Unlock' : 'Lock' }}</span>
+                            </button>
                             <button
                                 type="button"
                                 class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#D42667]"
@@ -126,10 +184,11 @@ function submitPasswordReset(): void {
                                 <KeyRound class="h-3.5 w-3.5" />
                                 <span>Reset Password</span>
                             </button>
+                            </div>
                         </td>
                     </tr>
                     <tr v-if="parents.data.length === 0">
-                        <td colspan="5" class="px-5 py-10 text-center text-xs text-[#64748B]">
+                        <td colspan="6" class="px-5 py-10 text-center text-xs text-[#64748B]">
                             No parent accounts match your search.
                         </td>
                     </tr>

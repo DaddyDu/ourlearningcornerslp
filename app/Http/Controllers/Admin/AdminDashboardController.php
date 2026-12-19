@@ -78,9 +78,9 @@ class AdminDashboardController extends Controller
                 'id' => $enrollment->id,
                 'onboarding_stage' => $enrollment->onboarding_stage->value,
                 'is_recorded_seminar' => $enrollment->workshop->isRecordedSeminar(),
-                'user_name' => $enrollment->user->name,
-                'user_email' => $enrollment->user->email,
-                'user_phone' => $enrollment->user->phone,
+                'user_name' => $enrollment->user?->name ?? 'Deleted or unavailable user',
+                'user_email' => $enrollment->user?->email ?? 'Unavailable',
+                'user_phone' => $enrollment->user?->phone,
                 'workshop_id' => $enrollment->workshop_id,
                 'workshop_title' => $enrollment->workshop->title,
                 'recording_access_days' => $enrollment->workshop->recording_access_days,
@@ -115,6 +115,7 @@ class AdminDashboardController extends Controller
 
         $enrollments = Enrollment::query()
             ->with(['user', 'workshop', 'group', 'screeningResponse'])
+            ->has('user')
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($sub) use ($search): void {
                     $sub->whereHas('user', function ($userQuery) use ($search): void {
@@ -134,6 +135,7 @@ class AdminDashboardController extends Controller
 
         $pendingReviewsPreview = Enrollment::query()
             ->with(['user', 'workshop', 'group', 'screeningResponse'])
+            ->has('user')
             ->atStage(OnboardingStage::UnderReview)
             ->latest()
             ->limit(10)
@@ -166,6 +168,7 @@ class AdminDashboardController extends Controller
 
         $orders = Order::query()
             ->with(['user', 'workshop', 'enrollment'])
+            ->has('user')
             ->when($orderSearch !== '', function ($query) use ($orderSearch): void {
                 $query->where(function ($sub) use ($orderSearch): void {
                     $sub->where('reference_number', 'like', "%{$orderSearch}%")
@@ -185,9 +188,9 @@ class AdminDashboardController extends Controller
             ->through(fn (Order $order): array => [
                 'id' => $order->id,
                 'reference_number' => $order->reference_number,
-                'user_name' => $order->user->name,
-                'user_email' => $order->user->email,
-                'workshop_title' => $order->workshop->title,
+                'user_name' => $order->user?->name ?? 'Deleted or unavailable user',
+                'user_email' => $order->user?->email ?? 'Unavailable',
+                'workshop_title' => $order->workshop?->title ?? 'Deleted or unavailable workshop',
                 'amount' => (float) $order->amount,
                 'currency' => $order->currency,
                 'payment_method' => $order->payment_method->value,
@@ -329,6 +332,8 @@ class AdminDashboardController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    'email_verified_at' => $user->email_verified_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+                    'is_locked' => $user->is_locked,
                     'enrollments_count' => $user->enrollments_count,
                     'created_at' => $user->created_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                 ])

@@ -166,6 +166,12 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/parent-access/{user}/reset-password', [ParentAccessController::class, 'resetPassword'])
             ->middleware('admin.permission:parent_access,update')
             ->name('parent-access.reset-password');
+        Route::post('/parent-access/{user}/verify-email', [ParentAccessController::class, 'verifyEmail'])
+            ->middleware('admin.permission:parent_access,update')
+            ->name('parent-access.verify-email');
+        Route::put('/parent-access/{user}/lock', [ParentAccessController::class, 'setLocked'])
+            ->middleware('admin.permission:parent_access,update')
+            ->name('parent-access.lock');
         Route::put('/users/{user}', [UserManagementController::class, 'update'])
             ->middleware('admin.permission:users,update')
             ->name('users.update');

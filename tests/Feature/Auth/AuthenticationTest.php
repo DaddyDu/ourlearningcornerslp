@@ -42,6 +42,21 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $this->assertGuest();
 });
 
+test('locked parent accounts cannot authenticate', function () {
+    $parent = User::factory()->create([
+        'role' => 'parent',
+        'is_locked' => true,
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $parent->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors('email');
+});
+
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
