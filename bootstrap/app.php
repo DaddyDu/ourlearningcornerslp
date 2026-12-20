@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdminPermission;
+use App\Http\Middleware\EnsureCanonicalHost;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureValidLicense;
@@ -31,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'admin.permission' => EnsureAdminPermission::class,
             'super_admin' => EnsureSuperAdmin::class,
+        ]);
+
+        $middleware->web(prepend: [
+            EnsureCanonicalHost::class,
         ]);
 
         $middleware->web(append: [

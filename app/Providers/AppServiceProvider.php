@@ -50,8 +50,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
-        if (app()->isProduction() && app()->bound('request')) {
-            URL::forceRootUrl(request()->getSchemeAndHttpHost());
+        if (app()->isProduction()) {
+            URL::forceRootUrl('https://www.ourlearningcornerslp.com');
             URL::forceScheme('https');
         }
 
