@@ -518,7 +518,7 @@ const savedCount = computed(() =>
 
         <!-- Orders & Transactions View -->
         <section
-            v-else-if="activeSection === 'orders'"
+            v-if="activeSection === 'orders'"
             class="space-y-5"
         >
             <div class="rounded-3xl border border-[#DCE7F0] bg-white p-6 shadow-xs">
@@ -712,42 +712,7 @@ const savedCount = computed(() =>
 
         <template v-else>
             <!-- Joyful Pastel Workshop Hero Banner -->
-            <div
-                class="relative overflow-hidden rounded-3xl border border-[#E2ECF4] bg-gradient-to-r from-[#FFF0F6] via-[#F7F6FD] to-[#EBF6FD] p-6 shadow-xs sm:p-8"
-            >
-                <div class="grid items-center gap-6 lg:grid-cols-12">
-                    <div class="lg:col-span-8">
-                        <span
-                            class="inline-flex items-center rounded-full bg-[#FDE4EE] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#E93578] uppercase"
-                        >
-                            {{ enrollment.workshop.category }}
-                        </span>
-
-                        <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-[#1A3668] sm:text-3xl lg:text-4xl">
-                            {{ enrollment.workshop.title }}
-                        </h1>
-
-                        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#475569] sm:text-sm">
-                            <span class="inline-flex items-center gap-1.5">
-                                <Video class="h-4 w-4 text-[#0EA5A4]" />
-                                Online via Zoom
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <Calendar class="h-4 w-4 text-[#0EA5A4]" />
-                                {{ sessions.length > 0 ? `${sessions.length} Live Session${sessions.length > 1 ? 's' : ''}` : 'Live Cohort Sessions' }}
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <UserCheck class="h-4 w-4 text-[#0EA5A4]" />
-                                With Teacher Jacq
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-4">
-                        <JoyfulDashboardBannerIllustration />
-                    </div>
-                </div>
-            </div>
+            
 
             <!-- 4-Card Status Header (shown on My Learning) -->
             <StatusHeader
