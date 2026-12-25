@@ -257,7 +257,7 @@ function toggleFaq(id: number): void {
 const trustBadges = [
     { icon: Award, label: 'PRC-Licensed Filipino SLP' },
     { icon: Users, label: 'Practical Ideas for Home & Daily Routines' },
-    { icon: PlayCircle, label: 'taglish learning materials with flexible pace' },
+    { icon: PlayCircle, label: 'Taglish learning materials with flexible pace' },
     { icon: HeartHandshake, label: 'Neurodiversity-AffirmingApproach' },
 ];
 
@@ -341,7 +341,7 @@ const steps = [
                                     Explore Workshops
                                 </a>
                                 <a
-                                    href="#how-it-works"
+                                    href="#advocacies"
                                     class="inline-flex items-center justify-center rounded-full border border-[#DCE7F0] bg-white px-7 py-3.5 text-sm font-semibold text-[#1A3668] transition hover:border-[#0EA5A4] hover:bg-[#E6F7F7]/50 hover:text-[#0EA5A4]"
                                 >
                                     Get to Know OLC
@@ -379,7 +379,7 @@ const steps = [
                                         </span>
                                         <div>
                                             <p class="text-xs font-semibold tracking-wider text-[#0EA5A4] uppercase">
-                                                {{ featuredWorkshop ? 'Next Upcoming Cohort' : 'Thoughtful Cohort Matching' }}
+                                                {{ featuredWorkshop ? 'Start Learning Here' : 'Thoughtful Cohort Matching' }}
                                             </p>
                                             <h2 class="text-lg font-bold text-[#1A3668]">
                                                 {{ featuredWorkshop ? featuredWorkshop.title : 'Why Our Workshops Are Gated' }}
@@ -444,7 +444,7 @@ const steps = [
                                             class="inline-flex items-center gap-1.5 rounded-full bg-[#E93578] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#D42667]"
                                             @click="selectedWorkshop = featuredWorkshop"
                                         >
-                                            Reserve Your Slot
+                                            Enroll Now
                                             <ArrowRight class="h-3.5 w-3.5" />
                                         </button>
                                     </div>
@@ -647,7 +647,7 @@ const steps = [
             </section>
 
             <!-- Guided By These Advocacies -->
-            <AdvocaciesSection />
+            <AdvocaciesSection id="advocacies"/>
 
             <!-- About Our Learning Corner & The Person Behind -->
             <AboutSection />
