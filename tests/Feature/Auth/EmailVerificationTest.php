@@ -35,14 +35,32 @@ test('email can be verified', function () {
         'verification.verify',
         now()->addMinutes(60),
         ['id' => $user->id, 'hash' => sha1($user->email)],
+        false,
     );
 
-    $response = $this->actingAs($user)->get($verificationUrl);
+    $response = $this->get($verificationUrl);
 
     Event::assertDispatched(Verified::class);
 
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
-    $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+    $this->assertGuest();
+    $response->assertRedirect(route('login'))
+        ->assertSessionHas('status', 'Your email has been verified. You can now log in.');
+});
+
+test('email can also be verified with a legacy absolute signed link', function () {
+    $user = User::factory()->unverified()->create();
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(60),
+        ['id' => $user->id, 'hash' => sha1($user->email)],
+    );
+
+    $this->get($verificationUrl)
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });
 
 test('email is not verified with invalid hash', function () {
@@ -54,9 +72,10 @@ test('email is not verified with invalid hash', function () {
         'verification.verify',
         now()->addMinutes(60),
         ['id' => $user->id, 'hash' => sha1('wrong-email')],
+        false,
     );
 
-    $this->actingAs($user)->get($verificationUrl);
+    $this->get($verificationUrl)->assertForbidden();
 
     Event::assertNotDispatched(Verified::class);
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
@@ -71,9 +90,10 @@ test('email is not verified with invalid user id', function () {
         'verification.verify',
         now()->addMinutes(60),
         ['id' => 123, 'hash' => sha1($user->email)],
+        false,
     );
 
-    $this->actingAs($user)->get($verificationUrl);
+    $this->get($verificationUrl)->assertNotFound();
 
     Event::assertNotDispatched(Verified::class);
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
@@ -99,11 +119,13 @@ test('already verified user visiting verification link is redirected without fir
         'verification.verify',
         now()->addMinutes(60),
         ['id' => $user->id, 'hash' => sha1($user->email)],
+        false,
     );
 
-    $this->actingAs($user)->get($verificationUrl)
-        ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+    $this->get($verificationUrl)
+        ->assertRedirect(route('login'));
 
     Event::assertNotDispatched(Verified::class);
+    $this->assertGuest();
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });

@@ -5,7 +5,7 @@ import { computed, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { store as checkoutStore, show as checkoutShow } from '@/routes/checkout';
 import type { PaymentMethodOption, PublicWorkshop } from '@/types/workshop';
-import termsPdf from '../../../assets/terms_and_condition/Our_Learning_Corner_Recorded_Seminars_Terms_and_Conditions.pdf';
+import termsPdf from '../../../assets/terms_and_condition/Terms_and_Conditions.pdf';
 
 const props = defineProps<{
     workshop: PublicWorkshop | null;
