@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ScreeningQuestionController;
 use App\Http\Controllers\Admin\SocialLinkController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WorkshopManagementController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Parent\DashboardController as ParentDashboardController;
 use App\Http\Controllers\Parent\MaterialDownloadController;
 use App\Http\Controllers\Parent\SavedResourceController;
@@ -21,7 +22,12 @@ use App\Http\Controllers\Public\CheckoutController;
 use App\Http\Controllers\Public\FreeResourceController as PublicFreeResourceController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\PaymentWebhookController;
+use App\Http\Middleware\ValidateVerificationSignature;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/email/verify/{id}/{hash}', [VerifyEmailController::class, '__invoke'])
+    ->middleware([ValidateVerificationSignature::class, 'throttle:6,1'])
+    ->name('verification.verify');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/free-resources', [PublicFreeResourceController::class, 'index'])->name('free-resources.index');

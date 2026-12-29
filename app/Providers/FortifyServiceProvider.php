@@ -7,10 +7,13 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\RegisterResponse;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -38,6 +41,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureActions();
+        $this->configureEmailVerification();
         $this->configureViews();
         $this->configureRateLimiting();
     }
@@ -65,6 +69,23 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             return $user;
+        });
+    }
+
+    private function configureEmailVerification(): void
+    {
+        VerifyEmail::createUrlUsing(function (object $notifiable): string {
+            $relativeUrl = URL::temporarySignedRoute(
+                'verification.verify',
+                Carbon::now()->addMinutes(60),
+                [
+                    'id' => $notifiable->getKey(),
+                    'hash' => sha1($notifiable->getEmailForVerification()),
+                ],
+                false,
+            );
+
+            return URL::to($relativeUrl);
         });
     }
 
