@@ -24,6 +24,9 @@ import {
     Video,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import cancellationPolicyUrl from '../../assets/refund_cancellation_policy/Refund_And_Cancellation_Policy.pdf';
+import privacyPolicyUrl from '../../assets/privacy_policy/Privacy_Policy.pdf';
+import termsAndConditionsUrl from '../../assets/terms_and_condition/Terms_and_Conditions.pdf';
 import {
     Dialog,
     DialogContent,
@@ -839,16 +842,31 @@ const steps = [
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-5 text-xs font-medium">
-                    <a href="#workshops" class="hover:text-[#0EA5A4]">Workshops</a>
-                    <a href="#how-it-works" class="hover:text-[#0EA5A4]">How It Works</a>
-                    <a href="#about" class="hover:text-[#0EA5A4]">About Teacher Jacq</a>
-                    <a href="#workshop-gallery" class="hover:text-[#0EA5A4]">Gallery</a>
-                    <a href="#faqs" class="hover:text-[#0EA5A4]">FAQs</a>
-                    <a href="#contact" class="hover:text-[#0EA5A4]">Contact</a>
-                    <Link :href="login()" class="font-semibold text-[#0EA5A4] hover:underline">
-                        Parent Login
-                    </Link>
+                <div class="flex flex-col gap-4">
+                    <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium">
+                        <a href="#workshops" class="hover:text-[#0EA5A4]">Workshops</a>
+                        <a href="#how-it-works" class="hover:text-[#0EA5A4]">How It Works</a>
+                        <a href="#about" class="hover:text-[#0EA5A4]">About Teacher Jacq</a>
+                        <a href="#workshop-gallery" class="hover:text-[#0EA5A4]">Gallery</a>
+                        <a href="#faqs" class="hover:text-[#0EA5A4]">FAQs</a>
+                        <a href="#contact" class="hover:text-[#0EA5A4]">Contact</a>
+                        <Link :href="login()" class="font-semibold text-[#0EA5A4] hover:underline">
+                            Parent Login
+                        </Link>
+                    </nav>
+
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E2ECF4] pt-3 text-xs">
+                        <span class="font-semibold text-[#1A3668]">Policies</span>
+                        <a :href="privacyPolicyUrl" target="_blank" rel="noopener noreferrer" class="hover:text-[#0EA5A4]">
+                            Privacy Policy
+                        </a>
+                        <a :href="termsAndConditionsUrl" target="_blank" rel="noopener noreferrer" class="hover:text-[#0EA5A4]">
+                            Terms &amp; Conditions
+                        </a>
+                        <a :href="cancellationPolicyUrl" target="_blank" rel="noopener noreferrer" class="hover:text-[#0EA5A4]">
+                            Cancellation Policy
+                        </a>
+                    </div>
                 </div>
             </div>
         </footer>
